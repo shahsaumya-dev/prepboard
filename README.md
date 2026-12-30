@@ -7,9 +7,9 @@ A placement preparation planner for students balancing coding practice, project 
 ## Features
 
 - Add, edit, complete or remove tasks across six placement categories.
-- Filter by completion status and compare progress by category.
+- Choose a study area, filter by completion status and compare progress by category.
 - Switch between light and dark themes.
-- Start, pause or reset a 25-minute focus session or a 5-minute break. Changing modes or reloading resets the timer. The timer does not mark tasks complete.
+- Press the play icon beside a pending task to focus on it. Start, pause or reset a 25-minute focus session or a 5-minute break. Changing modes or reloading resets the timer. The timer does not mark tasks complete.
 
 ## Run locally
 
@@ -27,7 +27,7 @@ Download or clone this repository. Keep index.html, style.css and script.js toge
 
 ## How it works
 
-HTML defines the form, CSS adapts the layout to narrow screens, and JavaScript updates the list and progress ring. Completion is based on task count. Remaining time sums the minutes for unfinished tasks.
+HTML defines the form, CSS adapts the layout to narrow screens, and JavaScript updates the list and progress ring. Completion is based on task count in the selected study area. Status tabs only change which tasks are visible. Remaining time sums the minutes for unfinished tasks.
 
 The plan is stored in browser localStorage when available. Local file storage behavior varies by browser. Switching to a hosted URL starts a separate plan. Clearing site data removes saved tasks. There is no login or device sync.
 

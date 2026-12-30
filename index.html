@@ -1,61 +1,51 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prepboard | Placement planner</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="script.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prepboard — Study desk</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="script.js"></script>
 </head>
 <body>
+<header>
+  <b><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="#6356e9" d="M0 27 8 3h6L6 27zm9 0 8-24h6l-8 24zm9 0 5-15h6l-5 15z"/></svg>Prepboard</b>
+  <time id="date"></time>
+  <button id="theme"></button>
+</header>
 <main>
-  <header><b><i>✓</i> Prepboard</b><button id="theme">Dark mode</button></header>
-  <section class="hero">
-    <div><small>PLACEMENT PREP</small>
-      <h1 id="headline">Plan your next session</h1>
-      <span id="minutes"></span>
-    </div>
-    <svg viewBox="0 0 370 170" aria-hidden="true">
-      <circle cx="227" cy="85" r="59" fill="#ffca77"/>
-      <path fill="#497f80" d="M0 170L88 88L116 109L202 31L303 135L340 103L370 129V170Z"/>
-      <path fill="#a7edcc" d="M121 105L202 31L262 93L205 68L176 79L181 64Z"/>
-      <path fill="#236260" d="M0 170L92 129L137 143L213 97L281 132L370 77V170Z"/>
-      <path fill="#103f43" d="M0 170Q100 133 178 150T370 110V170Z"/>
-      <path fill="none" stroke="#fff3c9" stroke-width="2" stroke-dasharray="4 5" d="M70 170Q100 145 175 135T199 105T202 34"/>
-      <path stroke="white" stroke-width="2" d="M202 32V4"/><path fill="#ff886b" d="M203 4L228 11L203 18Z"/>
-    </svg>
-    <strong id="ring"><span id="percent">0%</span></strong>
-  </section>
-  <div class="layout">
-    <section>
-      <form id="form">
+  <nav aria-label="Study areas"><small>WORKSPACE</small><div id="areas"></div></nav>
+  <article>
+    <div class="top"><h1 id="heading">Study plan</h1><button class="primary" id="newTask">＋ Add task</button></div>
+    <div class="summary"><span id="headline"></span> · <span id="minutes"></span><strong id="percent"></strong></div>
+    <div id="ring"></div>
+    <div id="tabs"><button>All tasks</button><button>Pending</button><button>Completed</button></div>
+    <ul id="list"></ul>
+    <div id="emptyBox"><h2 id="empty"></h2><p id="hint">Start with a practice plan for DSA, SQL and project work. You can edit every task.</p><button id="sample">Try a sample plan →</button></div>
+    <p id="status" role="status"></p>
+  </article>
+  <aside>
+    <section class="timer" id="timer">
+      <div class="modes"><button id="focusMode" aria-pressed="true">Focus</button><button id="breakMode" aria-pressed="false">Break</button></div>
+      <div class="dial"><output id="clock" aria-live="off">25:00</output></div>
+      <div id="current">Open focus session</div>
+      <button id="start">Start</button><button id="reset" aria-label="Reset timer" title="Reset timer">↺</button>
+      <div id="notice" role="status"></div>
+    </section>
+    <h2>Study areas</h2><p>Completed / planned</p><div id="stats"></div>
+  </aside>
+</main>
+<dialog id="editor" aria-labelledby="formTitle">
+<form id="form">
         <h2 id="formTitle">Add to your plan</h2>
-        <label class="wide">Task<input id="task" required maxlength="90" placeholder="e.g. Placement cell requirements"></label>
+        <label class="wide">Task<input id="task" required maxlength="90" placeholder="e.g. Revise binary search"></label>
         <label>Category<select id="category">
           <option>DSA</option><option>Aptitude</option><option>Comm skills</option>
           <option>Interview</option><option>Projects</option><option>Core CS</option>
         </select></label>
         <label>Minutes<input id="duration" type="number" required min="1" max="600" value="45"></label>
         <button class="primary" id="submitTask">+ Add task</button>
-        <button type="button" id="cancel" hidden>Cancel edit</button>
+        <button type="button" id="cancel">Cancel edit</button>
       </form>
-      <div class="toolbar"><h2>My tasks</h2><select id="filter" aria-label="Filter tasks"><option>All tasks</option><option>Pending</option><option>Completed</option></select></div>
-      <ul id="list"></ul>
-      <div id="emptyBox"><p id="empty"></p><button id="sample">Try a sample plan</button></div>
-      <p id="status" role="status"></p>
-    </section>
-    <aside>
-      <section class="card timer">
-        <h2>Pomodoro timer</h2>
-        <div class="modes"><button id="focusMode" aria-pressed="true">Focus</button><button id="breakMode" aria-pressed="false">Break</button></div>
-        <output id="clock" aria-live="off">25:00</output>
-        <button class="primary" id="start">Start</button> <button id="reset">Reset</button>
-        <div role="status" id="notice"></div>
-      </section>
-      <section class="card"><h2>By category</h2><p>Completed / planned tasks</p><div id="stats"></div></section>
-    </aside>
-  </div>
-  <footer>Tasks stay in this browser · No account needed</footer>
-</main>
-</body>
-</html>
+</dialog>
+</body></html>
