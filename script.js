@@ -271,7 +271,10 @@ render();
 // Google Login
 find("googleLogin").addEventListener("click", async () => {
   const { error } = await supabaseClient.auth.signInWithOAuth({
-    provider: "google"
+    provider: "google",
+options: {
+  redirectTo: "https://shahsaumya-dev.github.io/prepboard/"
+}
   });
 
   if (error) {
