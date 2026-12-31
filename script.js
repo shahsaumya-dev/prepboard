@@ -1,3 +1,11 @@
+const supabaseUrl = "https://mdeicelmoydtkyktzxhe.supabase.co";
+
+const supabaseKey = "sb_publishable_PyTRG9Z2pcdLoY3DODXl0Q_yESPipxx";
+
+const supabaseClient = window.supabase.createClient(
+  supabaseUrl,
+  supabaseKey
+);
 const find = id => document.getElementById(id);
 const storageKey = "prepboard-v1";
 let tasks = [];
@@ -260,3 +268,14 @@ find("start").onclick = () => {
 };
 setInterval(tick, 250);
 render();
+// Google Login
+find("googleLogin").addEventListener("click", async () => {
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: "google"
+  });
+
+  if (error) {
+    console.error("Login failed:", error.message);
+    alert("Login failed. Please try again.");
+  }
+});
