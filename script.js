@@ -282,3 +282,33 @@ options: {
     alert("Login failed. Please try again.");
   }
 });
+// Update UI when authentication state changes
+// Update UI when authentication state changes
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (session) {
+    const user = session.user;
+
+    find("googleLogin").hidden = true;
+    find("userName").hidden = false;
+    find("logout").hidden = false;
+
+    find("userName").textContent =
+      user.user_metadata.full_name || user.email;
+  } else {
+    find("googleLogin").hidden = false;
+    find("userName").hidden = true;
+    find("logout").hidden = true;
+    find("userName").textContent = "";
+  }
+});
+// Logout user
+find("logout").addEventListener("click", async () => {
+  const { error } = await supabaseClient.auth.signOut({
+    scope: "local"
+  });
+
+  if (error) {
+    console.error("Logout error:", error.message);
+    alert("Logout could not be fully completed.");
+  }
+});
