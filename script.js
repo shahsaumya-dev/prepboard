@@ -27,19 +27,379 @@ let area = "Study plan";
 let filter = "All tasks";
 let selected = null;
 let quick = "";
-const areas = [area, ...Array.from(find("category").options, option => option.value)];
+// Lists use readable names so existing browser plans stay compatible.
+const listKey = "prepboard-lists";
+const defaults = ["DSA","Aptitude","Comm skills","Interview","Projects","Core CS"];
+let settings = {};
+try { settings = JSON.parse(localStorage.getItem(listKey)) || {}; }
+catch { find("status").textContent = "Using default categories and priorities."; }
+const categories = Array.isArray(settings.categories) && settings.categories.length ? settings.categories : [...defaults];
+const priorities = Array.isArray(settings.priorities) ? settings.priorities : ["High","Medium","Low"];
+const templateMap = {...Object.fromEntries(defaults.map(name => [name,name])), ...settings.templates};
+for (const task of tasks) {
+  task.priority ??= task.important ? "High" : "";
+  delete task.important;
+  if (!categories.includes(task.category)) categories.push(task.category);
+  if (task.priority && !priorities.includes(task.priority)) priorities.push(task.priority);
+}
+const areas = [area, ...categories];
+function templateCategory(name) {
+  return categories.includes(templateMap[name]) ? templateMap[name] : categories[0];
+}
+function rank(task) {
+  const index = priorities.indexOf(task.priority);
+  return index < 0 ? priorities.length : index;
+}
+
+function setupLists() {
+  const manager = find("manager");
+  const modal = find("changeLabel");
+  let key = "category";
+  let operation = "";
+  let oldName = "";
+  const isCategory = () => key === "category";
+  const current = () => isCategory() ? categories : priorities;
+  const count = name => tasks.filter(task => task[key] === name).length;
+  const noun = () => isCategory() ? "category" : "priority";
+  const option = name => new Option(name || "No priority",name);
+  function populate() {
+    for (const field of ["category","priority"]) {
+      const select = find(field);
+      const before = select.value;
+      const names = field === "category" ? categories : ["",...priorities];
+      select.replaceChildren(...names.map(option));
+      if (names.includes(before)) select.value = before;
+    }
+  }
+  function persist() {
+    areas.splice(1,areas.length-1,...categories);
+    populate();
+    try {
+      localStorage.setItem(listKey,JSON.stringify({categories,priorities,templates:templateMap}));
+    } catch { find("status").textContent = "Your list settings could not be saved."; }
+    saveAndShow();
+    if (manager.open) draw();
+  }
+  function change(action,name = "") {
+    operation = action;
+    oldName = name;
+    const deleting = action === "Remove";
+    const remaining = current().filter(item => item !== name);
+    const affected = count(name);
+    const needsMove = deleting && (affected > 0 || removed?.task[key] === name);
+    find("changeTitle").textContent = action + " " + noun();
+    find("changeHint").textContent = deleting
+      ? "Remove “" + name + "”? " + affected + " linked tasks. No tasks will be deleted."
+      : action === "Rename" ? "This updates the name on all linked tasks."
+      : "This " + noun() + " will be available for all your tasks.";
+    find("nameField").hidden = deleting;
+    find("labelName").disabled = deleting;
+    find("labelName").value = name;
+    find("labelName").placeholder = isCategory() ? "e.g. Web development" : "e.g. Urgent";
+    find("moveField").hidden = !needsMove;
+    const replacements = isCategory() ? remaining : ["",...remaining];
+    find("replacement").replaceChildren(...replacements.map(option));
+    if (needsMove && isCategory()) {
+      find("replacement").prepend(new Option("Choose a category",""));
+      find("replacement").value = "";
+    }
+    find("replacement").required = needsMove && isCategory();
+    find("saveLabel").textContent = deleting ? (needsMove ? "Move & remove" : "Remove") : "Save " + noun();
+    find("labelError").textContent = "";
+    modal.showModal();
+    if (!deleting) find("labelName").select();
+  }
+  function draw() {
+    find("categoriesTab").setAttribute("aria-pressed",String(isCategory()));
+    find("prioritiesTab").setAttribute("aria-pressed",String(!isCategory()));
+    find("managerHelp").textContent = isCategory()
+      ? "Rename or remove any category. Keep at least one for your tasks."
+      : "Highest first. Use the arrows to change how Priority first sorts your tasks.";
+    find("newLabel").textContent = "+ New " + noun();
+    const list = find("labels");
+    list.replaceChildren();
+    current().forEach((name,index) => {
+      const row = document.createElement("div");
+      const title = document.createElement("span");
+      title.textContent = (isCategory() ? "" : (index+1) + ". ") + name;
+      const total = document.createElement("small");
+      total.textContent = count(name) + (count(name) === 1 ? " task" : " tasks");
+      title.append(total);
+      row.append(title);
+      function action(label,desc,disabled,fn) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.setAttribute("aria-label",desc + " " + name);
+        button.disabled = disabled;
+        button.onclick = fn;
+        row.append(button);
+      }
+      if (!isCategory()) {
+        for (const direction of [-1,1]) {
+          const to = index + direction;
+          action(direction < 0 ? "↑" : "↓",direction < 0 ? "Raise" : "Lower",to < 0 || to >= priorities.length,() => {
+            priorities.splice(to,0,priorities.splice(index,1)[0]);
+            persist();
+          });
+        }
+      }
+      action("Rename","Rename",false,() => change("Rename",name));
+      action("Remove","Remove",isCategory() && categories.length === 1,() => change("Remove",name));
+      list.append(row);
+    });
+  }
+  find("labelForm").onsubmit = event => {
+    event.preventDefault();
+    const items = current();
+    const deleting = operation === "Remove";
+    const value = deleting ? find("replacement").value : find("labelName").value.trim().replace(/\s+/g," ");
+    if (!deleting) {
+      const reserved = isCategory() ? areas[0] : "No priority";
+      const duplicate = [...items.filter(item => item !== oldName),reserved].some(item => item.toLowerCase() === value.toLowerCase());
+      if (!value || duplicate) {
+        find("labelError").textContent = value ? "That name is already in use." : "Enter a name.";
+        find("labelName").focus();
+        return;
+      }
+    }
+    if (operation === "Add") items.push(value);
+    else {
+      const pos = items.indexOf(oldName);
+      if (deleting) items.splice(pos,1);
+      else items[pos] = value;
+      for (const task of tasks) if (task[key] === oldName) task[key] = value;
+      if (removed?.task[key] === oldName) removed.task[key] = value;
+      if (isCategory()) {
+        if (area === oldName) area = value;
+        for (const original of defaults) if (templateMap[original] === oldName) templateMap[original] = value;
+      }
+    }
+    modal.close();
+    persist();
+    if (find("editor").open) {
+      find(key).value = value;
+      find(key).focus();
+    }
+  };
+  find("cancelLabel").onclick = () => modal.close();
+  find("addCategory").onclick = () => { key = "category"; change("Add"); };
+  find("addPriority").onclick = () => { key = "priority"; change("Add"); };
+  find("manageLists").onclick = () => { key = "category"; draw(); manager.showModal(); };
+  find("categoriesTab").onclick = () => { key = "category"; draw(); };
+  find("prioritiesTab").onclick = () => { key = "priority"; draw(); };
+  find("newLabel").onclick = () => change("Add");
+  find("closeManager").onclick = () => manager.close();
+  populate();
+}
 const colors = ["#796be8","#f1a03e","#459fb4","#c66da5","#3aa77f","#598beb"];
-const colorFor = category => colors[areas.indexOf(category)-1] || "#908ca8";
+const colorFor = category => colors[(areas.indexOf(category)-1) % colors.length] || "#908ca8";
 find("date").textContent = new Date().toLocaleDateString("en-GB", {weekday:"long",day:"numeric",month:"long"});
 for (const button of find("tabs").children) {
   button.onclick = () => { filter = button.textContent; quick = ""; render(); };
 }
 // Use local calendar dates so the day changes at local midnight.
-function dayKey() {
-  const now = new Date();
+function dayKey(now = new Date()) {
   return [now.getFullYear(), now.getMonth()+1, now.getDate()].map(n => String(n).padStart(2,"0")).join("-");
 }
 let today = dayKey();
+// Activity is recorded only for real completions, never for sample data.
+const historyDays = readSetting("prepboard-activity", {});
+const unlocked = new Set(readSetting("prepboard-awards", []));
+let toastTimer;
+function readSetting(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+function remember(key, data) {
+  try { localStorage.setItem(key, JSON.stringify(data)); }
+  catch { find("status").textContent = "Storage unavailable. Changes may disappear after refresh."; }
+}
+function shifted(key, days) {
+  const date = new Date(key + "T12:00:00");
+  date.setDate(date.getDate() + days);
+  return dayKey(date);
+}
+function dateText(key, options = {day:"numeric",month:"short"}) {
+  return new Date(key + "T12:00:00").toLocaleDateString("en-GB",options);
+}
+function countOn(key,metric) {
+  const record = historyDays[key];
+  return metric ? record?.[metric] || 0 : (record?.tasks || 0) + (record?.focus || 0);
+}
+function logActivity(key,metric,amount) {
+  if (!key) return;
+  const record = historyDays[key] ||= {tasks:0,focus:0};
+  record[metric] = Math.max(0,record[metric]+amount);
+  remember("prepboard-activity",historyDays);
+  refreshInsights(true);
+}
+function celebrate(message) {
+  clearTimeout(toastTimer);
+  const toast = find("rewardToast");
+  toast.hidden = false;
+  toast.textContent = message;
+  toastTimer = setTimeout(() => toast.hidden = true,3500);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i=0;i<34;i++) {
+    const dot = document.createElement("i");
+    dot.className = "confetti";
+    dot.style.left = Math.random()*98 + "%";
+    dot.style.background = ["#ffd065","#9f8aff","#56dbba","#ff8167"][i%4];
+    document.body.append(dot);
+    const effect = dot.animate([{transform:"translateY(-20px)"},{transform:"translateY(105vh) rotate(660deg)"}],
+      {duration:1100+Math.random()*950,delay:Math.random()*250});
+    effect.onfinish = () => dot.remove();
+  }
+}
+function refreshInsights(announce=false) {
+  const week = Array.from({length:7},(_,i)=>shifted(today,i-6));
+  const days = Array.from({length:84},(_,i)=>shifted(today,i-83));
+  let streak = 0;
+  let cursor = countOn(today) ? today : shifted(today,-1);
+  while (countOn(cursor)) { streak++; cursor=shifted(cursor,-1); }
+  const total = Object.values(historyDays).reduce((n,d)=>n+d.tasks,0);
+  const blocks = Object.values(historyDays).reduce((n,d)=>n+d.focus,0);
+  const active = days.filter(day=>countOn(day)).length;
+  const recent = week.reduce((n,day)=>n+countOn(day,"tasks"),0);
+  const awards = [
+    ["First step","Finish 1 task",total >= 1],
+    ["Deep focus","Finish 1 focus block",blocks >= 1],
+    ["Hat trick","Study 3 days in a row",streak >= 3],
+    ["Perfect week","Study 7 days in a row",streak >= 7],
+    ["Ten down","Finish 10 tasks",total >= 10],
+    ["Half century","Finish 50 tasks",total >= 50]
+  ];
+  const newWins = awards.filter(([name,,won])=>won && !unlocked.has(name));
+  if (newWins.length) {
+    newWins.forEach(([name])=>unlocked.add(name));
+    remember("prepboard-awards",[...unlocked]);
+    if (announce) celebrate("★ Unlocked · " + newWins.map(([name])=>name).join(" + "));
+  }
+  find("streakNum").textContent = streak + (streak===1 ? " day" : " days");
+  find("weekNum").textContent = recent + (recent===1 ? " task" : " tasks");
+  find("activeNum").textContent = active + " / 84";
+  find("awardNum").textContent = unlocked.size + " / " + awards.length;
+  find("insightSummary").textContent = "Current streak · " + find("streakNum").textContent + "   /   " + total + " tasks finished   /   " + blocks + " focus blocks";
+  const metric = find("chartMode").value;
+  const maximum = Math.max(1,...week.map(d=>countOn(d,metric)));
+  const miniMax = Math.max(1,...week.map(d=>countOn(d,"tasks")));
+  find("bars").replaceChildren();
+  find("miniBars").replaceChildren();
+  function inspect(day) {
+    find("dayInfo").textContent = dateText(day,{weekday:"short",month:"short",day:"numeric",year:"numeric"}) + "  ·  Tasks: " + countOn(day,"tasks") + "  ·  Focus blocks: " + countOn(day,"focus");
+  }
+  week.forEach(day=>{
+    const count = countOn(day,metric);
+    const column = document.createElement("button");
+    const bar = document.createElement("i");
+    bar.style.height = Math.max(3,68*count/maximum) + "px";
+    column.append(String(count),bar,dateText(day,{weekday:"short"}));
+    column.onclick = () => inspect(day);
+    find("bars").append(column);
+    const mini = document.createElement("i");
+    mini.style.height = Math.max(4,28*countOn(day,"tasks")/miniMax)+"px";
+    find("miniBars").append(mini);
+  });
+  find("period").textContent = dateText(days[0])+" – "+dateText(today);
+  find("heat").replaceChildren();
+  days.forEach(day=>{
+    const cell = document.createElement("button");
+    const n = countOn(day);
+    cell.dataset.level = Math.min(3,n);
+    cell.title = dateText(day) + " · " + n + " completions";
+    cell.setAttribute("aria-label",cell.title);
+    cell.onclick = cell.onfocus = cell.onmouseenter = () => inspect(day);
+    find("heat").append(cell);
+  });
+  inspect(today);
+  find("badges").replaceChildren();
+  awards.forEach(([name,goal])=>{
+    const item = document.createElement("div");
+    const hint = document.createElement("small");
+    hint.textContent = goal;
+    const earned = unlocked.has(name);
+    item.classList.toggle("earned",earned);
+    item.append((earned ? "★ " : "☆ ")+name,hint);
+    find("badges").append(item);
+  });
+}
+for (const id of ["streakCard","weekCard","activityCard","awardCard"]) {
+  find(id).onclick = () => {
+    refreshInsights();
+    find("insights").showModal();
+    find("insights").scrollTop = id==="awardCard" ? find("insights").scrollHeight : 0;
+  };
+}
+find("closeInsights").onclick = () => find("insights").close();
+find("chartMode").onchange = () => refreshInsights();
+
+// Schedule one next occurrence. Skip missed periods instead of backfilling.
+function makeNext(task) {
+  if (!task.repeat || task.nextCreated) return;
+  const base = task.due || today;
+  let due;
+  const anchor = task.anchor || Number(base.slice(-2));
+  if (task.repeat === "Monthly") {
+    const start = new Date(base + "T12:00:00");
+    const target = new Date((base > today ? base : today) + "T12:00:00");
+    target.setDate(1);
+    if (base >= today) target.setMonth(start.getMonth()+1);
+    function setAnchor() {
+      const last = new Date(target.getFullYear(),target.getMonth()+1,0).getDate();
+      target.setDate(Math.min(anchor,last));
+    }
+    setAnchor();
+    if (dayKey(target)<=today) {
+      target.setDate(1);
+      target.setMonth(target.getMonth()+1);
+      setAnchor();
+    }
+    due=dayKey(target);
+  } else {
+    const step = task.repeat === "Weekly" ? 7 : 1;
+    const daysLate = Math.floor((Date.parse(today)-Date.parse(base))/86400000);
+    due=shifted(base,step*Math.max(1,Math.floor(daysLate/step)+1));
+  }
+  task.nextCreated = true;
+  tasks.push({...task,done:false,due,anchor,nextCreated:false,finishedOn:null,
+    steps:(task.steps || []).map(step=>({title:step.title,done:false}))});
+  return due;
+}
+function checklist(task,details) {
+  if (task.repeat) {
+    const label = document.createElement("em");
+    label.textContent = "↻ " + task.repeat;
+    details.append(label);
+  }
+  if (!task.steps?.length) return;
+  const box = document.createElement("details");
+  const summary = document.createElement("summary");
+  const update = () => summary.textContent = "Subtasks · " + task.steps.filter(step=>step.done).length + "/" + task.steps.length;
+  update();
+  box.append(summary);
+  for (const step of task.steps) {
+    const line = document.createElement("label");
+    const input = document.createElement("input");
+    input.type="checkbox";
+    input.checked=!!step.done;
+    input.onchange=()=>{
+      step.done=input.checked;
+      remember(storageKey,tasks);
+      update();
+    };
+    line.append(input,step.title);
+    box.append(line);
+  }
+  details.append(box);
+}
+function readSteps() {
+  const old = [...(editing?.steps || [])];
+  return find("steps").value.split("\n").map(t=>t.trim()).filter(Boolean).map(title=>{
+    const index=old.findIndex(item=>item.title===title);
+    return index<0 ? {title,done:false} : old.splice(index,1)[0];
+  });
+}
 function dueLabel(value) {
   if (value === today) return "Due today";
   const date = new Date(value + "T12:00:00");
@@ -90,7 +450,7 @@ function render() {
     selected = null;
     resetTimer();
   }
-  find("current").textContent = sessionLength === 300 ? "Take a breather" : selected ? selected.title : "Open focus session";
+  find("current").textContent = !focusing ? "Take a breather" : selected ? selected.title : "Open focus session";
   // Status filters hide rows without changing the selected area totals.
   const done = plan.filter(task => task.done).length;
   const percent = plan.length ? Math.round(done / plan.length * 100) : 0;
@@ -107,7 +467,7 @@ function render() {
   const query = find("search").value.trim().toLowerCase();
   // Sort a copy. Keep original indexes for remove and undo.
   const rows = tasks.map((task, index) => ({task, index}));
-  if (find("sort").value === "priority") rows.sort((a,b) => Number(!!b.task.important) - Number(!!a.task.important));
+  if (find("sort").value === "priority") rows.sort((a,b) => rank(a.task) - rank(b.task));
   if (find("sort").value === "due") rows.sort((a,b) => (a.task.due || "99999").localeCompare(b.task.due || "99999"));
   rows.forEach(({task, index}) => {
     if (!containsTerm(task, query)) return;
@@ -123,8 +483,17 @@ function render() {
     check.checked = task.done;
     check.onchange = () => {
       task.done = check.checked;
+      const due = task.done && makeNext(task);
+      if (task.done) {
+        task.finishedOn = dayKey();
+        logActivity(task.finishedOn,"tasks",1);
+      } else {
+        logActivity(task.finishedOn,"tasks",-1);
+        task.finishedOn = null;
+      }
       saveAndShow();
-      if (task.done && plan.every(item => item.done)) {
+      if (due) feedback("Next task scheduled · " + due);
+      else if (task.done && plan.every(item => item.done)) {
         feedback(area === areas[0] ? "★ Plan complete! Enjoy a break." : "★ " + area + " complete!");
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
           find("percent").animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}], 520);
@@ -139,9 +508,9 @@ function render() {
     details.textContent = task.category + " · " + task.minutes + " min";
     details.className = "dot";
     details.style.setProperty("--dot", colorFor(task.category));
-    if (task.important || (task.due && !task.done)) {
+    if (task.priority || (task.due && !task.done)) {
       const badge = document.createElement("em");
-      badge.textContent = [task.important && "★ High", !task.done && task.due && dueLabel(task.due)].filter(Boolean).join(" · ");
+      badge.textContent = [task.priority && "★ " + task.priority, !task.done && task.due && dueLabel(task.due)].filter(Boolean).join(" · ");
       if (!task.done && task.due && task.due < today) badge.className = "late";
       details.append(badge);
     }
@@ -151,6 +520,7 @@ function render() {
       note.textContent = task.note;
       details.append(note);
     }
+    checklist(task,details);
     const play = document.createElement("button");
     play.className = "play";
     play.textContent = "▷";
@@ -163,9 +533,12 @@ function render() {
     edit.setAttribute("aria-label", "Edit " + task.title);
     edit.onclick = () => {
       editing = task;
+      find("steps").value = (task.steps || []).map(step=>step.title).join("\n");
+      find("repeat").value = task.repeat || "";
+      find("repeat").disabled = !!task.nextCreated || task.done;
       find("note").value = task.note || "";
       find("due").value = task.due || "";
-      find("important").checked = !!task.important;
+      find("priority").value = task.priority || "";
       find("task").value = task.title;
       find("category").value = task.category;
       find("duration").value = task.minutes;
@@ -201,8 +574,11 @@ find("form").onsubmit = event => {
     find("task").reportValidity();
     return;
   }
-  const fields = {title, category: find("category").value, minutes: Number(find("duration").value),
-    note: find("note").value.trim(), due: find("due").value, important: find("important").checked};
+  const dueDate = find("due").value;
+  const repeat = find("repeat").value;
+  const anchor = editing && editing.due === dueDate && editing.repeat === repeat ? editing.anchor : undefined;
+  const fields = {steps:readSteps(),repeat,anchor,title, category: find("category").value, minutes: Number(find("duration").value),
+    note: find("note").value.trim(), due: find("due").value, priority: find("priority").value};
   // Keep the original completion status when editing.
   if (editing) Object.assign(editing, fields);
   else tasks.push({...fields, done: false});
@@ -219,9 +595,9 @@ function loadSample() {
   quick = "";
   find("search").value = "";
   tasks = [
-    {title:"Solve two array problems", category:"DSA", minutes:30, done:true},
-    {title:"Test my planner on mobile", category:"Projects", minutes:20, done:false},
-    {title:"Revise SQL joins", category:"Core CS", minutes:25, done:false, important:true, due:dayKey()}
+    {title:"Solve two array problems", category:templateCategory("DSA"), minutes:30, done:true},
+    {title:"Test my planner on mobile", category:templateCategory("Projects"), minutes:20, done:false},
+    {title:"Revise SQL joins", category:templateCategory("Core CS"), minutes:25, done:false, priority:priorities[0] || "", due:dayKey()}
   ];
   area = areas[0];
   filter = "All tasks";
@@ -230,12 +606,14 @@ function loadSample() {
 let editing = null;
 function resetForm() {
   editing = null;
+  find("repeat").disabled = false;
   find("form").reset();
   find("formTitle").textContent = "Add to your plan";
   find("submitTask").textContent = "+ Add task";
   find("editor").close();
 }
 find("cancel").onclick = resetForm;
+find("editor").oncancel = () => { editing = null; };
 find("newTask").onclick = () => {
   resetForm();
   if (area !== areas[0]) find("category").value = area;
@@ -266,21 +644,38 @@ function showCategories() {
   }
 }
 
-function applyTheme(dark) {
-  document.documentElement.classList.toggle("dark", dark);
-  find("theme").textContent = dark ? "Light mode" : "Dark mode";
+function applyTheme(name) {
+  if (!["light","dark","forest","ocean"].includes(name)) name="light";
+  document.documentElement.classList.toggle("dark", name==="dark");
+  document.documentElement.dataset.theme=name;
+  find("theme").value=name;
 }
-try { applyTheme(localStorage.getItem("prepboard-theme") === "dark"); }
-catch { applyTheme(false); }
-find("theme").onclick = () => {
-  const dark = !document.documentElement.classList.contains("dark");
-  applyTheme(dark);
-  try { localStorage.setItem("prepboard-theme", dark ? "dark" : "light"); }
+try { applyTheme(localStorage.getItem("prepboard-theme")); }
+catch { applyTheme("light"); }
+find("theme").onchange = () => {
+  applyTheme(find("theme").value);
+  try { localStorage.setItem("prepboard-theme",find("theme").value); }
   catch { find("status").textContent = "Theme applies to this visit only."; }
 };
 
 // Use a finish time so slow background tabs do not stretch the session.
-let sessionLength = 25 * 60;
+let lengths = readSetting("prepboard-lengths",{focus:25,rest:5});
+let focusing = true;
+let sessionLength = lengths.focus * 60;
+find("setTime").onclick = () => {
+  find("focusLength").value = lengths.focus;
+  find("breakLength").value = lengths.rest;
+  find("timerSettings").showModal();
+};
+find("cancelTime").onclick = () => find("timerSettings").close();
+find("timeForm").onsubmit = event => {
+  event.preventDefault();
+  lengths = {focus:Number(find("focusLength").value),rest:Number(find("breakLength").value)};
+  remember("prepboard-lengths",lengths);
+  sessionLength = (focusing ? lengths.focus : lengths.rest)*60;
+  resetTimer();
+  find("timerSettings").close();
+};
 let seconds = sessionLength;
 let deadline = 0;
 function showTime() {
@@ -309,20 +704,23 @@ function tick() {
     today = dayKey();
     find("date").textContent = new Date().toLocaleDateString("en-GB", {weekday:"long",day:"numeric",month:"long"});
     loadDaily();
+    refreshInsights();
     render();
   }
   if (!deadline) return;
   seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
   if (seconds === 0) {
-    if (sessionLength === 1500) {
+    if (focusing) {
+      logActivity(today,"focus",1);
       dailyCount++;
       showDaily();
+      if (dailyCount===Number(find("goal").value) && find("rewardToast").hidden) celebrate("★ Daily focus goal reached!");
       try { localStorage.setItem("prepboard-focus", JSON.stringify({day:today, count:dailyCount})); }
       catch { find("status").textContent = "Focus count applies to this visit only."; }
     }
     deadline = 0;
     seconds = sessionLength;
-    find("notice").textContent = sessionLength === 1500 ? "Focus complete! Take a break." : "Break complete! Ready to focus?";
+    find("notice").textContent = focusing ? "Focus complete! Take a break." : "Break complete! Ready to focus?";
   }
   showTime();
 }
@@ -333,8 +731,9 @@ function resetTimer() {
   showTime();
 }
 function switchMode(focus) {
-  const length = focus ? 1500 : 300;
-  if (length === sessionLength) return;
+  const length = (focus ? lengths.focus : lengths.rest)*60;
+  if (focus === focusing) return;
+  focusing = focus;
   sessionLength = length;
   find("current").textContent = focus ? selected?.title || "Open focus session" : "Take a breather";
   find("focusMode").setAttribute("aria-pressed", String(focus));
@@ -354,6 +753,8 @@ find("start").onclick = () => {
   }
   showTime();
 };
+showTime();
+refreshInsights();
 setInterval(tick, 250);
 render();
 function startTask(task) {
@@ -366,11 +767,11 @@ function startTask(task) {
 }
 
 function containsTerm(task, term) {
-  return [task.title, task.category, task.note].join(" ").toLowerCase().includes(term);
+  return [task.title, task.category, task.priority, task.note, ...(task.steps || []).map(step=>step.title)].join(" ").toLowerCase().includes(term);
 }
 
 function matchesQuick(task, key) {
-  if (key === "starOnly") return !!task.important;
+  if (key === "starOnly") return !!task.priority;
   if (!task.due || task.done) return false;
   return key === "todayOnly" ? task.due === today : task.due < today;
 }
@@ -405,7 +806,7 @@ function updateDashboard(plan) {
   // Suggest the nearest deadline, breaking ties with priority. Never change stored order.
   const term = find("search").value.trim().toLowerCase();
   const next = plan.filter(t => !t.done && (!quick || matchesQuick(t,quick)) && containsTerm(t, term)).sort((a,b) =>
-    (a.due || "99999").localeCompare(b.due || "99999") || Number(!!b.important)-Number(!!a.important))[0];
+    (a.due || "99999").localeCompare(b.due || "99999") || rank(a) - rank(b))[0];
   find("heroTag").textContent = next ? "NEXT UP  /  " + next.category : plan.length ? "ALL DONE" : "PLACEMENT PREP";
   find("nextTitle").textContent = next ? next.title : plan.length ? "Plan complete!" : "Ready for a study sprint?";
   find("nextInfo").textContent = next ? next.minutes + " min planned" + (next.due ? "  ·  " + dueLabel(next.due) : "") :
@@ -443,6 +844,7 @@ function showGoal() {
 }
 
 function setupDashboard() {
+  setupLists();
   const sets = [
     ["DSA warm-up","DSA",["Trace binary search","Solve a two-pointer problem","Write edge cases"]],
     ["Mock interview","Interview",["Practise your introduction","Explain a project decision","Rehearse a STAR answer"]],
@@ -451,11 +853,11 @@ function setupDashboard() {
     ["Speak clearly","Comm skills",["Record a short introduction","Summarise a technical article","Review filler words"]],
     ["Project polish","Projects",["Test the mobile layout","Check an empty state","Update the README"]]
   ];
-  sets.forEach(([name,category,titles],i) => {
+  sets.forEach(([name,original,titles],i) => {
     const button = document.createElement("button");
     const icon = document.createElement("span");
     icon.textContent = ["</>","◎","▤","%","Aa","◇"][i];
-    icon.style.setProperty("--tone",colorFor(category));
+    icon.style.setProperty("--tone",colorFor(templateCategory(original)));
     const copy = document.createElement("span");
     const sub = document.createElement("small");
     sub.textContent = "3 tasks · 45 min";
@@ -463,6 +865,7 @@ function setupDashboard() {
     button.append(icon,copy,"＋");
     button.title = titles.join(" · ");
     button.onclick = () => {
+      const category = templateCategory(original);
       const items = titles.map((title,n) => ({title,category,minutes:[10,25,10][n],done:false}))
         .filter(item => !tasks.some(t => !t.done && t.title === item.title && t.category === category));
       tasks.push(...items);
@@ -480,7 +883,7 @@ function setupDashboard() {
   find("clearFilters").onclick = () => { clearView(); render(); };
   document.addEventListener("keydown", event => {
     if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        !event.target.matches("input,textarea,select") && !find("editor").open) {
+        !event.target.matches("input,textarea,select") && !document.querySelector("dialog[open]")) {
       event.preventDefault();
       find("search").focus();
     }
@@ -503,7 +906,7 @@ function setupDashboard() {
   };
   find("exportPlan").onclick = () => {
     const lines = tasks.map(t => (t.done ? "[x] " : "[ ] ") + t.title + " · " + t.category + " · " + t.minutes + " min" +
-      (t.important ? " · High priority" : "") + (t.due ? " · Due " + t.due : "") + (t.note ? "\n    " + t.note : ""));
+      (t.priority ? " · Priority: " + t.priority : "") + (t.due ? " · Due " + t.due : "") + (t.repeat ? " · " + t.repeat : "") + (t.steps || []).map(step=>"\n    " + (step.done ? "[x] " : "[ ] ") + step.title).join("") + (t.note ? "\n    " + t.note : ""));
     const file = new Blob(["Prepboard · " + dayKey() + "\n\n" + lines.join("\n") + "\n\nQuick notes\n" + find("pad").value],{type:"text/plain;charset=utf-8"});
     const link = document.createElement("a");
     link.href = URL.createObjectURL(file);

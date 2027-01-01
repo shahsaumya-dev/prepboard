@@ -1,31 +1,31 @@
 # Prepboard
 
-A placement study planner built with HTML, CSS and vanilla JavaScript. Plan a short practice session without creating an account.
+[Open Prepboard](https://shahsaumya-dev.github.io/prepboard/)
 
-![Prepboard with a sample plan and a 25-minute timer](preview.png)
+Prepboard is a placement study planner for students balancing coding practice, interview preparation and project work. Choose a task, start a focus session and see how much study time remains. No account is required.
 
-[Live site](https://shahsaumya-dev.github.io/prepboard/) · [Project walkthrough and interview guide (Roman Hinglish)](PREPBOARD-GUIDE.md)
+![Prepboard dashboard with a sample study plan, priority filters and focus timer](preview.png)
 
-## Dashboard shortcuts
+## Try a study session
 
-- Press / or use the search box beside the logo. Search covers task titles, subjects and task notes. Clear filters resets the view.
-- Add a 45-minute practice set, or pick Due today, Overdue or Priority. Focus now starts a 25-minute block on the suggested task.
-- Set a daily session goal and keep a scratchpad in Quick notes. Download plan saves a readable text copy of all tasks and notes, even if a filter is active.
+1. On an empty board, choose **Try a sample plan** or pick a 45-minute practice set.
+2. Press **/** to search for a topic. Use **Due today**, **Overdue** or **Priority** to narrow the list.
+3. Select **Focus now** to start the suggested task, or use the play button next to another task. **Adjust timer** changes the default 25-minute focus and 5-minute break.
+4. Check off the task when you finish. Open a progress card to see your weekly activity and study streak.
 
-## Try it
+## Features
 
-Open index.html with script.js and style.css alongside it. No build step. For local development use a local static server such as VS Code Live Server. Google sign-in is configured to return to the deployed GitHub Pages site.
+- **Personal planning** — Create categories, rank priorities, add notes and break tasks into subtasks.
+- **Recurring practice** — Schedule daily, weekly or monthly tasks. Completing a recurring task creates its next occurrence.
+- **Progress tracking** — Review subject totals, focus sessions, a 12-week activity map and achievements.
+- **Workspace** — Choose from four themes, keep quick notes and download your full plan as a text file.
 
-1. On an empty board choose **Try a sample plan**. One of three tasks is complete, leaving 45 minutes.
-2. Choose **Priority first**. Search for SQL. The list narrows, while the area summary stays at 33%.
-3. Clear search. Complete the 20-minute project task. The summary becomes 67% with 25 minutes left.
-4. Edit a due date, remove the task, then use **Undo** within eight seconds. Refresh to check persistence.
-5. Press the play icon on a pending task. Pause, resume or reset a 25-minute focus block. Break mode lasts 5 minutes. Finishing a focus block increments today's counter. It does not complete the task.
+## Storage and privacy
 
-## Design and limits
+Tasks, notes, settings and activity stay in this browser profile. Anyone using the same profile on this site can see them, even after logout. Optional Google sign-in does not sync or separate plans. Use **Download plan** before clearing site data to keep a readable copy.
 
-Six study areas, status filters, search, local calendar deadlines, priority sorting and light/dark themes. The timer uses a target timestamp and resets on reload. The daily counter follows the device's local date.
+## Run locally
 
-The task list, theme and daily count use browser localStorage. Tasks are shared by users of this browser profile on the same origin. Clearing site data removes them. Sign-in is optional and does not sync or separate tasks. No email reminders. The planner starts independently of the Supabase CDN. The public client uses a publishable key only.
+Clone the repository and open `index.html` in a browser, or serve the folder with a local static server. The planner uses HTML, CSS and vanilla JavaScript with no build step. A local copy has separate browser storage from the live site.
 
-Built as an AI-assisted learning project.
+The hosted version uses GitHub Pages and Supabase Auth. For a separate deployment, configure your own Supabase project URL, publishable key and OAuth redirect in `script.js`, then allow your deployment URL in Supabase. The planner works without sign-in.

@@ -1,0 +1,7 @@
+# Local files
+private/
+*.private.*
+*-GUIDE.md
+.env
+.env.*
+!.env.example

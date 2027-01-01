@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepboard — Placement Preparation Planner</title>
-<link rel="stylesheet" href="style.css?v=board3">
-<script defer src="script.js?v=board3"></script>
+<link rel="stylesheet" href="style.css?v=board5">
+<script defer src="script.js?v=board5"></script>
 </head>
 <body>
 <header>
@@ -15,10 +15,41 @@
   <button hidden id="googleLogin" type="button">Sign in with Google</button>
   <span id="userName" hidden></span>
   <button id="logout" type="button" hidden>Logout</button>
-  <button id="theme"></button>
+  <select id="theme" aria-label="Colour theme"><option value="light">Lavender</option><option value="dark">Midnight</option><option value="ocean">Ocean</option><option value="forest">Forest</option></select>
 </header>
+<section class="pulse" aria-label="Your progress">
+  <button id="streakCard"><span class="tileIcon"><svg viewBox="0 0 24 24"><path d="M13 2c2 6-4 6-1 11 2-1 3-3 4-5 8 8 2 14-4 14C5 22 2 14 8 8c0 2 0 3 1 4-1-6 3-7 4-10Z"/></svg></span><span>Study streak<strong id="streakNum"></strong></span><span class="jump">↗</span></button>
+  <button id="weekCard"><span class="tileIcon"><svg viewBox="0 0 24 24"><path d="M4 20V10m8 10V4m8 16v-7"/></svg></span><span>Last 7 days<strong id="weekNum"></strong></span><span id="miniBars" aria-hidden="true"></span></button>
+  <button id="activityCard"><span class="tileIcon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18m-13 5h2"/></svg></span><span>Active days<strong id="activeNum"></strong></span><span class="jump">↗</span></button>
+  <button id="awardCard"><span class="tileIcon"><svg viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0ZM7 6H3q0 7 5 6m9-6h4q0 7-5 6m-4 3v5m-4 0h8"/></svg></span><span>Achievements<strong id="awardNum"></strong></span><span class="jump">↗</span></button>
+</section>
+<dialog id="insights" aria-labelledby="insightTitle">
+  <div class="choice"><h2 id="insightTitle">Your progress</h2><button id="closeInsights">Close</button></div>
+  <p id="insightSummary"></p>
+  <div class="choice"><h3>Last 7 days</h3><select id="chartMode" aria-label="Weekly metric"><option value="tasks">Tasks finished</option><option value="focus">Focus blocks</option></select></div>
+  <div id="bars"></div>
+  <div class="choice"><h3>Activity map</h3><span id="period"></span></div>
+  <div id="heat"></div>
+  <div class="legend">Less <i></i><i></i><i></i><i></i> More</div>
+  <p id="dayInfo" aria-live="polite"></p>
+  <h3 id="awardTitle">Achievements</h3>
+  <div id="badges"></div>
+  <p>Finish a task or a focus block to count a study day. History starts on this device with this update.</p>
+</dialog>
+<dialog id="timerSettings" aria-labelledby="timerTitle">
+  <form id="timeForm">
+    <h2 id="timerTitle">Session lengths</h2>
+    <label>Focus minutes<input id="focusLength" type="number" min="1" max="120" required></label>
+    <label>Break minutes<input id="breakLength" type="number" min="1" max="60" required></label>
+    <p>Saving resets the current countdown.</p>
+    <button class="primary">Save timer</button>
+    <button type="button" id="cancelTime">Cancel</button>
+  </form>
+</dialog>
+<div id="rewardToast" role="status" hidden></div>
 <main>
   <nav aria-label="Study areas"><small>WORKSPACE</small><div id="areas"></div>
+    <button id="manageLists">Manage categories &amp; priorities</button>
     <section class="pad"><h2>Quick notes</h2><textarea id="pad" rows="6" maxlength="2000" placeholder="Jot down a formula, link or question…" aria-label="Quick notes"></textarea><div id="padState" role="status">Saved on this device</div></section>
   </nav>
   <article>
@@ -62,6 +93,7 @@
       <div class="dial"><output id="clock" aria-live="off">25:00</output></div>
       <div id="current">Open focus session</div>
       <button id="start">Start</button><button id="reset" aria-label="Reset timer" title="Reset timer">↺</button>
+      <button id="setTime">Adjust timer</button>
       <div id="daily"></div>
       <div class="goalLine"><label for="goal">Daily goal</label><select id="goal"><option value="1">1 session</option><option value="2">2 sessions</option><option value="3" selected>3 sessions</option><option value="4">4 sessions</option><option value="6">6 sessions</option><option value="8">8 sessions</option></select></div>
       <div id="goalDots" aria-hidden="true"></div>
@@ -74,17 +106,36 @@
 <form id="form">
         <h2 id="formTitle">Add to your plan</h2>
         <label class="wide">Task<input id="task" required maxlength="90" placeholder="e.g. Revise binary search"></label>
-        <label>Category<select id="category">
-          <option>DSA</option><option>Aptitude</option><option>Comm skills</option>
-          <option>Interview</option><option>Projects</option><option>Core CS</option>
-        </select></label>
+        <div class="choice"><label for="category">Category</label><button id="addCategory" type="button">+ New category</button></div>
+        <select id="category" required></select>
+        <div class="choice"><label for="priority">Priority</label><button id="addPriority" type="button">+ New priority</button></div>
+        <select id="priority"></select>
         <label>Minutes<input id="duration" type="number" required min="1" max="600" value="45"></label>
         <label>Task notes<textarea id="note" rows="2" maxlength="600" placeholder="Add a reference or a reminder…"></textarea></label>
-        <label>Due date (optional)<input id="due" type="date" max="9999-12-31"></label>
-        <label class="important"><input id="important" type="checkbox"> High priority</label>
+        <label>Subtasks · one per line<textarea id="steps" rows="2" maxlength="1500" placeholder="Review notes&#10;Solve 3 problems"></textarea></label>
+        <div class="schedule"><label>Repeat<select id="repeat"><option value="">Never</option><option>Daily</option><option>Weekly</option><option>Monthly</option></select></label>
+        <label>Due date (optional)<input id="due" type="date" max="9998-12-31"></label></div>
         <button class="primary" id="submitTask">+ Add task</button>
         <button type="button" id="cancel">Cancel edit</button>
       </form>
+</dialog>
+<dialog id="manager" aria-labelledby="managerTitle">
+  <div class="choice"><h2 id="managerTitle">Customise your plan</h2><button id="closeManager">Done</button></div>
+  <div class="switchList"><button id="categoriesTab">Categories</button><button id="prioritiesTab">Priorities</button></div>
+  <p id="managerHelp"></p>
+  <button class="primary" id="newLabel"></button>
+  <div id="labels"></div>
+</dialog>
+<dialog id="changeLabel" aria-labelledby="changeTitle">
+  <form id="labelForm">
+    <h2 id="changeTitle"></h2>
+    <p id="changeHint"></p>
+    <label id="nameField">Name<input id="labelName" required maxlength="32" autocomplete="off"></label>
+    <label id="moveField">Move existing tasks to<select id="replacement"></select></label>
+    <p id="labelError" role="alert"></p>
+    <button class="primary" id="saveLabel">Save</button>
+    <button type="button" id="cancelLabel">Cancel</button>
+  </form>
 </dialog>
 <footer>Prepboard <span>·</span> Built by <a href="https://github.com/shahsaumya-dev/prepboard">Saumya Shah</a> <span>·</span> <button id="exportPlan">Download plan</button></footer>
 </body></html>
