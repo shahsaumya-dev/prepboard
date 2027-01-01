@@ -6,6 +6,12 @@ A placement study planner built with HTML, CSS and vanilla JavaScript. Plan a sh
 
 [Live site](https://shahsaumya-dev.github.io/prepboard/) · [Project walkthrough and interview guide (Roman Hinglish)](PREPBOARD-GUIDE.md)
 
+## Dashboard shortcuts
+
+- Press / or use the search box beside the logo. Search covers task titles, subjects and task notes. Clear filters resets the view.
+- Add a 45-minute practice set, or pick Due today, Overdue or Priority. Focus now starts a 25-minute block on the suggested task.
+- Set a daily session goal and keep a scratchpad in Quick notes. Download plan saves a readable text copy of all tasks and notes, even if a filter is active.
+
 ## Try it
 
 Open index.html with script.js and style.css alongside it. No build step. For local development use a local static server such as VS Code Live Server. Google sign-in is configured to return to the deployed GitHub Pages site.

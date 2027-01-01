@@ -32,6 +32,15 @@ Personal tasks ko demo ke liye delete mat karna. Empty board ke liye ek alag bro
 | Dark mode lagao aur refresh karo | Theme aur plan restore hote hain. Running timer reset hota hai. |
 | Agar login demo karna hai | Live site par apna account use karo. Naam aur Logout dikhao. Logout ke baad bhi local plan rehta hai. |
 
+### Dashboard ka practical demo
+
+- Header mein Search hai. Slash (/) dabao aur SQL likho. Task title, subject aur task ke notes search hote hain. Typing shuru karne par pehle ke filters reset hote hain. Quick notes alag scratchpad hai.
+- Practice sets mein kisi ek set par click karne se 10, 25 aur 10 minutes ke teen tasks add hote hain. Same title aur subject ka pending task repeat nahi hota. Existing tasks safe rehte hain.
+- Due today aur Overdue pending work dikhate hain. Priority star marked tasks dikhata hai. Clear filters se full board wapas milta hai.
+- Next up mein sabse paas ki due date pehle aati hai. Same date par priority ko preference milti hai. Focus now se 25-minute timer start hota hai. Goal ke segments sirf poori focus session ke baad bharte hain.
+- Quick notes automatically prepboard-pad key mein save hote hain. Task-specific notes task object mein rehte hain. Daily goal ki key prepboard-goal hai. Download plan se Blob aur temporary object URL use karke saare tasks aur notes ki text file milti hai. Ye file readable copy hai, automatic import nahi hai.
+- Interview mein example do. “I separated the saved task order from the filtered view, kept notes searchable, and used the next due date to suggest a focus session.”
+
 ## 3. Architecture ko whiteboard par kaise samjhaun?
 
 ~~~text
@@ -65,6 +74,7 @@ Git push → GitHub repository → Pages deployment → live site
   minutes: 25,
   done: false,
   due: "2027-01-08",
+  note: "Practise LEFT JOIN",
   important: true
 }
 ~~~
@@ -81,7 +91,7 @@ Git push → GitHub repository → Pages deployment → live site
 
 ### Filters, sort aur progress
 
-Study plan sab subjects ko include karta hai. DSA, Aptitude, Comm skills, Interview, Projects aur Core CS apna subset dikhate hain. Status tabs aur case-insensitive title search rows narrow karte hain. Summary selected subject ke poore plan se banti hai.
+Study plan sab subjects ko include karta hai. DSA, Aptitude, Comm skills, Interview, Projects aur Core CS apna subset dikhate hain. Status tabs aur case-insensitive title, subject aur task notes search rows narrow karte hain. Summary selected subject ke poore plan se banti hai.
 
 ~~~js
 const done = plan.filter(task => task.done).length;

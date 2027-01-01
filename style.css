@@ -124,3 +124,114 @@ li button:last-child:hover {color:#b53028;background:#ffe7df}
   .local {font-size:12px}
   li em {margin-left:4px}
 }
+/* Dashboard */
+:root {--bg:#fff;--page:#f4f5fc;--line:#e4e5f0;--ink:#212142;--light:#f5f6fc;--accent:#5744d6}
+.dark {--bg:#202137;--page:#141523;--ink:#f8f8ff;--line:#393b57;--light:#2a2b47;--accent:#bfb6ff}
+body {background:var(--page);min-height:100vh}
+header {width:100%;background:var(--bg);padding:15px max(3%,calc((100% - 1390px)/2));gap:14px}
+.searchbar {display:flex;align-items:center;flex:1;min-width:220px;max-width:490px;gap:10px;padding:0 13px;background:var(--wash);border:1.5px solid #a9a0f0;border-radius:12px;color:var(--accent);margin-left:3vw}
+.searchbar:focus-within {box-shadow:0 0 0 4px #8164f52c;border-color:var(--accent)}
+#search {width:100%;min-width:0;outline:0;padding:12px 0;font-size:15px;color:var(--ink)}
+#search::placeholder {color:var(--accent);opacity:1}
+kbd {padding:3px 7px;background:var(--bg);border-radius:5px}
+main {grid-template-columns:200px minmax(0,1fr) 280px;gap:22px;padding:26px 0 16px;align-items:start}
+nav,article,.breakdown {background:var(--bg);border:1px solid var(--line);border-radius:19px;box-shadow:0 4px 20px #24224c04}
+nav {padding:23px 12px 12px}
+nav button:first-child {margin:14px 0 7px}
+nav span {font-weight:600}
+.pad {padding:14px;background:#fff5cf;color:#584428;border-radius:12px;margin-top:22px;transform:rotate(-1deg)}
+.pad h2 {font-size:16px}
+textarea {width:100%;font:inherit;color:inherit;resize:vertical;border-radius:8px;background:var(--bg);margin-top:6px;border:1px solid var(--line);padding:8px;font-weight:400}
+#pad {border:none;background:repeating-linear-gradient(transparent 0 23px,#82653129 23px 24px);line-height:24px;font-size:14px;padding:0;color:#584428;color-scheme:light}
+#pad::placeholder {color:#796942}
+#padState {font-size:11px;margin-top:8px}
+article {padding:18px 23px;min-width:0}
+.hero {position:relative;isolation:isolate;overflow:hidden;color:white;border-radius:16px;padding:23px 24px;margin:-5px -10px 22px;background:linear-gradient(110deg,#4438ac,#7962ed 75%,#9d87fc)}
+.hero svg {position:absolute;height:100%;width:46%;bottom:0;right:0;z-index:-1}
+.hero h2 {font-size:clamp(21px,2vw,30px);margin:6px 0;line-height:1.14;overflow-wrap:anywhere;max-width:67%;letter-spacing:-.9px}
+.hero small {color:#e3deff;padding:0}
+.hero p {color:#f3f1ff;margin:7px 0 15px;max-width:61%}
+.hero button {background:white;color:#4438ad;font-size:13px}
+.hero button:hover {background:#fff2bb}
+h1 {font-size:26px;letter-spacing:-1px}
+.local {margin:3px 0 0;font-size:12px}
+.summary {margin-top:12px}
+.controls,.quickFilters,.packTitle,.goalLine,footer {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls,.packTitle,.goalLine {justify-content:space-between}
+.controls {margin-top:12px;border-bottom:1px solid var(--line);gap:4px}
+#tabs,.tools {margin:0;border:none}
+#tabs {gap:16px}
+#sort {max-width:100%;padding:6px 8px;font-size:13px}
+.quickFilters {margin-top:14px;gap:7px}
+.quickFilters button {font-size:12px;padding:7px 10px;background:var(--light);color:var(--muted);border-radius:20px;white-space:pre}
+.quickFilters button:hover,.quickFilters button[aria-pressed=true] {background:var(--accent);color:var(--bg)}
+#clearFilters {color:var(--accent);background:transparent}
+.taskNote {white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px;line-height:1.4}
+li {grid-template-columns:auto minmax(0,1fr) auto auto auto}
+#packs {margin-top:18px}
+.packTitle h2 {font-size:16px}
+#expandSets {color:var(--accent);font-size:12px;padding:6px}
+#setList {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 6px}
+#setList button {display:flex;align-items:center;gap:10px;text-align:left;background:var(--light);padding:14px 12px;border:1px solid var(--line);border-radius:13px}
+#setList button:hover {background:var(--wash);border-color:var(--accent);transform:translateY(-2px)}
+#setList button span:first-child {display:grid;place-items:center;min-width:36px;height:36px;background:color-mix(in srgb,var(--tone) 20%,var(--bg));color:color-mix(in srgb,var(--tone) 60%,var(--ink));border-radius:10px;font-size:17px;font-weight:bold}
+#setList button span:nth-child(2) {margin-right:auto}
+#setList small {display:block;letter-spacing:0;font-weight:400;padding:3px 0 0;font-size:12px}
+.timer {margin-bottom:16px}
+.goalLine {font-size:13px;color:#dad6ff;margin:12px 6px 8px}
+#goal {color:white;background:#38365a;border:none;width:auto;padding:5px;font-size:13px;margin:0}
+#goalDots {display:flex;gap:5px;margin:0 6px}
+#goalDots span {flex:1;background:#575574;height:6px;border-radius:5px}
+#goalDots .filled {background:#b5aaff}
+#goalDots.reached .filled {background:#83e3bd}
+.breakdown {padding:18px}
+footer {justify-content:center;color:var(--muted);font-size:13px;padding:12px 10px 26px}
+footer a,footer button {font:inherit;color:var(--accent);padding:0;text-decoration:none}
+footer a:hover,footer button:hover {text-decoration:underline}
+@media(max-width:1150px){
+main {grid-template-columns:minmax(0,1fr) 260px;gap:16px}
+nav {grid-column:1/-1;display:flex;align-items:center;padding:9px;overflow:visible;flex-wrap:wrap}
+nav>small {display:none}
+#areas {display:flex;overflow:auto;max-width:100%;gap:6px}
+#areas button {width:auto;margin:0}
+.pad {transform:none;width:100%;margin-top:6px;padding:7px 12px}
+.pad h2 {font-size:14px}
+#pad {height:48px}
+time {display:none}
+.searchbar {margin:0 auto}
+}
+@media(max-width:760px){
+main {grid-template-columns:minmax(0,1fr);padding:12px 0}
+header {gap:8px}
+.searchbar {order:5;flex-basis:100%;max-width:none}
+article {padding:15px}
+.hero {margin:-6px -6px 14px;padding:16px}
+.hero h2 {font-size:21px}
+.hero p {font-size:12px}
+#tabs {gap:12px}
+#tabs button {font-size:13px}
+#sort {max-width:125px}
+#userName {max-width:35%}
+#areas button {padding:8px}
+nav {min-width:0}
+#pad {height:26px}
+#pad:focus {height:92px}
+#padState {margin:0}
+#pad:not(:focus)+#padState {display:none}
+footer {gap:6px}
+}
+@media(max-width:570px){
+#setList {grid-template-columns:1fr}
+.hero svg {width:43%}
+.hero h2 {max-width:100%}
+.quickFilters {gap:4px}
+.quickFilters button {padding:7px 8px}
+.controls {padding-bottom:7px}
+#search {font-size:14px}
+}
+
+
+
+.hero svg {max-height:208px}
+.hero h2 {max-width:60%}
+@media(max-width:570px){.hero h2 {max-width:100%}.hero svg {max-height:92px}}

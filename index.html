@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepboard — Placement Preparation Planner</title>
-<link rel="stylesheet" href="style.css">
-<script defer src="script.js"></script>
+<link rel="stylesheet" href="style.css?v=board3">
+<script defer src="script.js?v=board3"></script>
 </head>
 <body>
 <header>
   <b><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="#6356e9" d="M0 27 8 3h6L6 27zm9 0 8-24h6l-8 24zm9 0 5-15h6l-5 15z"/></svg>Prepboard</b>
+  <label class="searchbar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="Search tasks, subjects and notes" placeholder="Search tasks, subjects or notes…" autocomplete="off"><kbd>/</kbd></label>
   <time id="date"></time>
   <button hidden id="googleLogin" type="button">Sign in with Google</button>
   <span id="userName" hidden></span>
@@ -17,20 +18,42 @@
   <button id="theme"></button>
 </header>
 <main>
-  <nav aria-label="Study areas"><small>WORKSPACE</small><div id="areas"></div></nav>
+  <nav aria-label="Study areas"><small>WORKSPACE</small><div id="areas"></div>
+    <section class="pad"><h2>Quick notes</h2><textarea id="pad" rows="6" maxlength="2000" placeholder="Jot down a formula, link or question…" aria-label="Quick notes"></textarea><div id="padState" role="status">Saved on this device</div></section>
+  </nav>
   <article>
+    <section class="hero">
+      <svg aria-hidden="true" viewBox="0 0 300 180" preserveAspectRatio="xMaxYMax meet">
+        <circle cx="201" cy="88" r="66" fill="#978bff"/><circle cx="201" cy="88" r="49" fill="#ac9aff"/>
+        <circle cx="201" cy="88" r="35" fill="#ffda96"/>
+        <path d="M20 180 110 76 146 118 181 95 270 180" fill="#9b95f9"/>
+        <path d="M44 180 131 100 165 139 224 68 300 155V180" fill="#5046ac"/>
+        <path d="M95 180 224 68 183 180" fill="#c5beff"/>
+        <path d="M180 106 224 68 257 106 229 94 218 103 215 91" fill="#fffafa"/>
+        <path d="M224 68V26" stroke="#28234f" stroke-width="3"/><path d="M225 25q10 -7 19 0t20 0v20q-10 7-20 0t-19 0" fill="#ff9777"/>
+        <path d="M0 180Q58 130 110 151T205 143Q261 105 300 111V180" fill="#282662"/>
+        <path d="M77 180Q100 161 149 154T190 120L216 97" fill="none" stroke="#ffefb3" stroke-width="3" stroke-dasharray="5 6"/>
+        <path d="M82 34v18m-9-9h18m-5 16v8m-4-4h8M276 71v12m-6-6h12" stroke="#fff5cd" stroke-width="2"/>
+      </svg>
+      <small id="heroTag">NEXT UP</small><h2 id="nextTitle"></h2><p id="nextInfo"></p>
+      <button id="nextAction"></button>
+    </section>
     <div class="top"><h1 id="heading">Study plan</h1><button class="primary" id="newTask">＋ Add New Task</button></div>
     <p class="local">Tasks stay in this browser, even when signed in.</p>
     <div class="summary"><span id="headline"></span> · <span id="minutes"></span><strong id="percent"></strong></div>
     <div id="ring"></div>
-    <div id="tabs"><button>All tasks</button><button>Pending</button><button>Completed</button></div>
+    <div class="controls"><div id="tabs"><button>All tasks</button><button>Pending</button><button>Completed</button></div>
     <div class="tools">
-      <input type="search" id="search" aria-label="Search tasks" placeholder="Search tasks…">
       <select id="sort" aria-label="Sort tasks"><option value="added">As added</option><option value="priority">Priority first</option><option value="due">Due date</option></select>
-    </div>
+    </div></div>
+    <div class="quickFilters"><button id="todayOnly">Due today</button><button id="lateOnly">Overdue</button><button id="starOnly">★ Priority</button><button id="clearFilters" hidden>Clear filters</button></div>
     <div id="feedback" hidden><span id="message" role="status"></span><button id="undo" hidden>Undo</button></div>
     <ul id="list"></ul>
-    <div id="emptyBox"><h2 id="empty"></h2><p id="hint">Start with a practice plan for DSA, SQL and project work. You can edit every task.</p><button id="sample">Try a sample plan →</button></div>
+    <section id="packs">
+      <div class="packTitle"><h2>Practice sets</h2><button id="expandSets" aria-expanded="true">Hide sets</button></div>
+      <div id="setList"></div>
+    </section>
+    <div id="emptyBox"><h2 id="empty"></h2></div>
     <p id="status" role="status"></p>
   </article>
   <aside>
@@ -40,10 +63,12 @@
       <div id="current">Open focus session</div>
       <button id="start">Start</button><button id="reset" aria-label="Reset timer" title="Reset timer">↺</button>
       <div id="daily"></div>
+      <div class="goalLine"><label for="goal">Daily goal</label><select id="goal"><option value="1">1 session</option><option value="2">2 sessions</option><option value="3" selected>3 sessions</option><option value="4">4 sessions</option><option value="6">6 sessions</option><option value="8">8 sessions</option></select></div>
+      <div id="goalDots" aria-hidden="true"></div>
       <div id="notice" role="status"></div>
     </section>
-    <h2>Study areas</h2><p>Completed / planned</p><div id="stats"></div>
-  </aside>
+    <section class="breakdown"><h2>Study areas</h2><p>Completed / planned</p><div id="stats"></div>
+  </section></aside>
 </main>
 <dialog id="editor" aria-labelledby="formTitle">
 <form id="form">
@@ -54,10 +79,12 @@
           <option>Interview</option><option>Projects</option><option>Core CS</option>
         </select></label>
         <label>Minutes<input id="duration" type="number" required min="1" max="600" value="45"></label>
+        <label>Task notes<textarea id="note" rows="2" maxlength="600" placeholder="Add a reference or a reminder…"></textarea></label>
         <label>Due date (optional)<input id="due" type="date" max="9999-12-31"></label>
         <label class="important"><input id="important" type="checkbox"> High priority</label>
         <button class="primary" id="submitTask">+ Add task</button>
         <button type="button" id="cancel">Cancel edit</button>
       </form>
 </dialog>
+<footer>Prepboard <span>·</span> Built by <a href="https://github.com/shahsaumya-dev/prepboard">Saumya Shah</a> <span>·</span> <button id="exportPlan">Download plan</button></footer>
 </body></html>
