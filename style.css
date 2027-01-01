@@ -293,19 +293,7 @@ li em {max-width:100%}
 #start:hover {background:white}
 #ring::before {background:var(--hot)}
 #setTime {display:block;margin:8px auto 0;font-size:12px;padding:6px 12px;border:1px solid #ffffff40}
-.pulse {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;width:min(1390px,94%);margin:22px auto 0}
-.pulse button {display:flex;align-items:center;text-align:left;gap:14px;border-radius:16px;padding:16px;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:500}
-.pulse button:hover {border-color:var(--accent);box-shadow:0 4px 12px #1717290c}
-.pulse strong {display:block;font-size:22px;color:var(--ink);letter-spacing:-.8px;line-height:1.2;margin-top:4px}
-.tileIcon {display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#ffede3;color:#ca5122;flex:none}
-.tileIcon svg {width:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#weekCard .tileIcon {background:var(--wash);color:var(--accent)}
-#activityCard .tileIcon {background:#ddf7ed;color:#147856}
-#awardCard .tileIcon {background:#fff1c8;color:#946209}
-.jump,#miniBars {margin-left:auto}
 .jump {font-size:18px;align-self:start}
-#miniBars {display:flex;gap:3px;align-items:end}
-#miniBars i,#bars i {background:var(--accent);border-radius:5px;display:block;width:5px}
 main {padding-top:18px}
 #insights {width:min(580px,96%);max-height:90dvh}
 #insights h3 {font-size:16px;margin:14px 0}
@@ -340,22 +328,88 @@ li details label {display:flex;font-size:14px;font-weight:400;align-items:center
 li details input {flex-shrink:0}
 li details label:has(input:checked) {text-decoration:line-through}
 @media(max-width:950px){
-.pulse {gap:8px}
-.pulse button {padding:11px;gap:8px}
-.pulse strong {font-size:19px}
-.jump,#miniBars {display:none}
 }
 @media(max-width:760px){
-.pulse {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px}
-.pulse button {font-size:12px;padding:9px}
-.tileIcon {width:32px;height:32px;border-radius:10px}
-.tileIcon svg {width:19px}
-.pulse strong {font-size:17px}
 #badges {grid-template-columns:1fr 1fr}
 #theme {font-size:13px;max-width:107px}
 }
 @media(max-width:400px){
 .schedule {grid-template-columns:1fr}
-.tileIcon {width:26px;height:28px}
-.pulse button {gap:5px;padding:8px 6px}
 }
+
+.dailyLine {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;width:min(1390px,94%);margin:10px auto 0;border-bottom:1px solid var(--line);padding-bottom:10px}
+#progressLine {padding:9px 0;color:var(--accent);font-weight:600}
+#progressLine:hover {text-decoration:underline}
+
+header,nav,article,.breakdown,.pad,.timer,#setList button {box-shadow:none;border:none;border-radius:0}
+nav,article,.breakdown,#setList button,header {background:transparent}
+nav {padding-inline:0}
+#areas {padding-bottom:12px;border-bottom:1px solid var(--line)}
+#areas button {margin:0}
+article {padding:12px 0}
+.timer {border-radius:8px}
+.pad {transform:none;margin-top:22px;border-top:1px solid var(--line);background:none;padding:15px 0;color:var(--ink)}
+#pad {color:var(--ink);background:repeating-linear-gradient(transparent 0 23px,var(--line) 23px 24px)}
+#setList button {border-top:1px solid var(--line);padding:12px 3px}
+.quickFilters button,button,select {border-radius:5px}
+.hero {border-radius:6px;margin:0 0 18px}
+@media(min-width:1151px){main {gap:32px}}
+
+:root[data-theme=light] {--page:#fbfbf6;--bg:#fff;--line:#d9e2db;--light:#eff3ef;--ink:#172f2b;--accent:#14604e;--wash:#ddf0e7;--muted:#556763;--hot:#125c4b;--timerB:#183b34;--start:#c8edb9}
+:root[data-theme=dark] {--page:#111d1b;--bg:#1b2a27;--ink:#eff7f4;--muted:#b4cdc5;--accent:#90ddc0;--wash:#253f39;--line:#39554e;--light:#243932;--hot:#19735a;--timerB:#183b34;--start:#c8edb9}
+h1,h2,header b {font-family:Georgia,serif;letter-spacing:-.5px}
+.hero {background:var(--wash);color:var(--ink);border-left:3px solid var(--accent);padding:16px 20px}
+.hero small,.hero p {color:var(--accent)}
+.hero h2,.hero p {max-width:100%}
+.hero button,.primary {background:var(--hot);color:white}
+.hero button:hover,.primary:hover {background:var(--hot);filter:brightness(1.15)}
+.searchbar {background:var(--bg);border-color:var(--line);border-radius:6px}
+.timer,#goal {background:var(--timerB)}
+#goal {border:1px solid #ffffff42}
+.goalLine,#daily,.timer button,#current {color:#effaf5}
+#start {color:#12271e}
+.timer button:hover,.modes [aria-pressed=true],#goalDots span {background:#ffffff23}
+#goalDots .filled {background:var(--start)}
+li input {accent-color:var(--accent)}
+
+.exam {display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+#examDate {margin:0;padding:6px;width:auto;color:var(--ink);background:var(--bg)}
+#countdown {color:var(--accent)}
+#setNote {color:var(--muted);font-size:13px}
+
+#jumpTimer,#jumpPlan {display:none}
+@media(max-width:760px){
+  #jumpTimer,#jumpPlan {display:inline-block}
+  #jumpTimer {color:var(--accent);padding:6px}
+  header {gap:6px;padding:10px 3%}
+  header b {font-size:20px;gap:3px}
+  header b svg {width:22px}
+  #theme {max-width:100px;font-size:12px;padding:5px}
+  main {display:flex;flex-direction:column;gap:10px}
+  main>* {width:100%;min-width:0}
+  article {order:-1;display:flex;flex-direction:column;padding-top:4px}
+  article .top {order:-1;margin-bottom:12px}
+  .hero {padding:12px;margin-bottom:8px}
+  .hero h2 {font-size:20px}
+  .dailyLine {gap:3px;margin-top:4px}
+  #progressLine {font-size:14px}
+  .exam {gap:6px;font-size:12px}
+  #examDate {font-size:13px}
+  #pad {height:100px}
+  .pad {margin:6px 0}
+  #newTask {white-space:nowrap;font-size:13px}
+  #heading {font-size:22px}
+}
+
+.accountLine {width:min(1390px,94%);margin:8px auto 0;color:var(--muted);font-size:13px}
+#menuButton,#googleLogin,#resolve,#reload,#menu button {color:var(--accent);background:var(--wash);padding:9px 12px;font-weight:600}
+#menu {max-height:90dvh}
+#menu p {line-height:1.45;overflow-wrap:anywhere}
+#menu label {display:block;margin:12px 0}
+#menu button:not(#closeMenu) {margin:6px 0;width:100%;text-align:left}
+#menu .pad {width:100%}
+#menu #pad {height:105px}
+#menu #padState {display:block}
+#menu a {color:var(--accent)}
+#menu [hidden],header [hidden]{display:none}
+@media(max-width:760px){#googleLogin {order:4;font-size:13px} #menuButton {font-size:13px} .searchbar {order:6}}

@@ -1,6 +1,255 @@
 const supabaseUrl = "https://mdeicelmoydtkyktzxhe.supabase.co";
 
 const supabaseKey = "sb_publishable_PyTRG9Z2pcdLoY3DODXl0Q_yESPipxx";
+const ui = id => document.getElementById(id);
+const site = "https://shahsaumya-dev.github.io/prepboard/";
+const hosted = location.origin + location.pathname === site || location.origin + location.pathname === site+"index.html";
+const sessionKey = id => "prepboard-draft:"+id;
+const statusText = message => ui("syncState").textContent = message;
+const account = ui("account");
+
+function loadLibrary() {
+  return new Promise((resolve,reject)=>{
+    const tag = document.createElement("script");
+    tag.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0";
+    tag.crossOrigin = "anonymous";
+    tag.integrity = "sha384-xPlYsSCG/gQjLwknZeAPdZpraBh7KIZ+GVbdBo3yzz8sCINvO7Kj215CUGYANena";
+    const timeout = setTimeout(reject,9000);
+    tag.onload = ()=>{clearTimeout(timeout); resolve();};
+    tag.onerror = reject;
+    document.head.append(tag);
+  });
+}
+
+async function readPlan(client,id) {
+  const {data,error} = await client.from("prepboard_plans").select("revision,plan")
+    .eq("user_id",id).maybeSingle();
+  if (error) throw error;
+  return data || {revision:0,plan:{tasks:[]}};
+}
+
+async function boot() {
+  let client, user, initial;
+  ui("menuButton").onclick = ()=>ui("menu").showModal();
+  ui("closeMenu").onclick = ()=>ui("menu").close();
+  ui("reload").onclick = ()=>location.reload();
+  if (hosted) {
+    try {
+      await loadLibrary();
+      client = window.supabase.createClient(supabaseUrl,supabaseKey,{
+        auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}
+      });
+      const {data,error} = await client.auth.getSession();
+      if (error) throw error;
+      user = data.session?.user;
+      if (new URLSearchParams(location.search).has("error") || (!user && new URLSearchParams(location.search).has("code"))) {
+        history.replaceState(null,"",site);
+        statusText("Sign-in did not finish. Try again in this browser.");
+      }
+    } catch {
+      statusText("Sync unavailable. Showing guest tasks only.");
+      ui("reload").hidden = false;
+      client = null;
+    }
+  }
+  if (client) {
+    if (user) statusText("Loading tasks…");
+    client.auth.onAuthStateChange((event,session)=>{
+      if ((session?.user.id || null) !== (user?.id || null)) {
+        document.body.inert = true;
+        document.body.style.visibility = "hidden";
+        location.reload();
+      }
+    });
+    if (user) {
+      account.textContent = user.email || "Signed in";
+      ui("logout").hidden = false;
+      ui("logout").onclick = async ()=>{
+        if (sessionStorage.getItem(sessionKey(user.id)) && !confirm("Changes are still pending in this tab. Sign out anyway?")) return;
+        const {error} = await client.auth.signOut({scope:"local"});
+        if (error) account.textContent="Could not sign out. Please retry.";
+      };
+      try {
+        initial = await readPlan(client,user.id);
+      } catch {
+        statusText("Cannot open your cloud plan. Retry before editing.");
+        ui("reload").hidden = false;
+        return;
+      }
+    } else {
+      ui("googleLogin").hidden = false;
+      ui("googleLogin").onclick = async ()=>{
+        try {
+          const result = await client.auth.signInWithOAuth({provider:"google",options:{redirectTo:site}});
+          if (result.error) throw result.error;
+        } catch { account.textContent = "Sign-in failed. Try again."; }
+      };
+    }
+  }
+  startPlanner(client,user,initial);
+  ui("workspace").inert = false;
+  ui("settings").hidden = false;
+}
+
+function startPlanner(client,user,initial) {
+const prefix = user ? "prepboard:"+user.id+":" : "";
+const timerKey = prefix+"prepboard-countdown";
+let pending = null, revision = initial?.revision || 0;
+if (user) {
+  try { pending = JSON.parse(sessionStorage.getItem(sessionKey(user.id))); } catch {}
+}
+const source = pending?.plan || initial?.plan;
+if (pending) revision = pending.revision;
+const device = {
+  getItem(key) { return localStorage.getItem(prefix+key); },
+  setItem(key,value) { localStorage.setItem(prefix+key,value); }
+};
+let busy = false, conflict = false;
+function syncedPlan() {
+  return {tasks,lists:{categories,priorities,templates:templateMap},exam:find("examDate").value};
+}
+function cachePending() {
+  try {
+    if (pending) sessionStorage.setItem(sessionKey(user.id),JSON.stringify(pending));
+    else sessionStorage.removeItem(sessionKey(user.id));
+  } catch { statusText("Keep this tab open until saved."); }
+}
+function savePlan() {
+  if (!user) {
+    device.setItem(storageKey,JSON.stringify(tasks));
+    return;
+  }
+  pending = {revision,plan:structuredClone(syncedPlan())};
+  cachePending();
+  if (!conflict) statusText("Saving…");
+  sync();
+}
+
+function applyPlan(plan) {
+  const activeId = selected?.id;
+  tasks = plan.tasks;
+  categories.splice(0,categories.length,...(plan.lists?.categories || defaults));
+  priorities.splice(0,priorities.length,...(plan.lists?.priorities || ["High","Medium","Low"]));
+  for (const name of defaults) templateMap[name] = plan.lists?.templates?.[name] || name;
+  for (const task of tasks) {
+    if (!categories.includes(task.category)) categories.push(task.category);
+    if (task.priority && !priorities.includes(task.priority)) priorities.push(task.priority);
+  }
+  areas.splice(1,areas.length-1,...categories);
+  if (!areas.includes(area)) area = areas[0];
+  if (activeId) selected = tasks.find(t=>t.id===activeId) || selected;
+  find("examDate").value = plan.exam || "";
+  updateCountdown();
+  setupLists();
+  render();
+}
+
+async function sync() {
+  if (!user || busy || conflict) return;
+  busy = true;
+  try {
+    if (!pending) {
+      const row = await readPlan(client,user.id);
+      if (!pending && row.revision !== revision && !document.querySelector("dialog[open]") &&
+          document.activeElement !== find("examDate") && !removed) {
+        applyPlan(row.plan);
+        revision = row.revision;
+      }
+    }
+    while (pending) {
+      const writing = pending;
+      const values = {plan:writing.plan,revision:revision+1};
+      const table = client.from("prepboard_plans");
+      const query = revision ? table.update(values).eq("user_id",user.id).eq("revision",revision)
+        : table.insert({...values,user_id:user.id});
+      const {data,error} = await query.select("revision").maybeSingle();
+      if (error && !["23505","PGRST116"].includes(error.code)) throw error;
+      if (!data) {
+        conflict = true;
+        statusText("Another device edited this plan. Review changes.");
+        find("resolve").hidden = false;
+        return;
+      }
+      revision = data.revision;
+      if (writing === pending) pending = null;
+      else pending.revision = revision;
+      cachePending();
+    }
+    statusText("Tasks synced");
+  } catch { statusText(pending ? "Not synced yet. Retrying…" : "Sync paused. Retrying…"); }
+  finally { busy = false; }
+}
+
+function connectPlan() {
+  const guest = readGuest();
+  find("account").textContent = user ? (user.email || "Signed in") :
+    hosted ? "Guest · Tasks stay in this browser" : "Guest · Open the live site to sign in.";
+  find("liveSite").hidden = hosted;
+  find("backup").onclick = ()=>{
+    const file = new Blob([JSON.stringify(syncedPlan())],{type:"application/json"});
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = "Prepboard-tasks.json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  };
+  if (!user) return;
+  find("cloudTools").hidden = false;
+  find("importGuest").hidden = !guest.length;
+  find("importGuest").onclick = ()=>importTasks(guest);
+  find("importFile").onchange = async event=>{
+    try {
+      const file = event.target.files[0];
+      if (!file || file.size>2000000) throw Error();
+      importTasks(JSON.parse(await file.text()).tasks);
+    } catch { alert("Choose a Prepboard task backup under 2 MB."); }
+    event.target.value="";
+  };
+  find("resolve").onclick = ()=>{
+    if (!confirm("Download your unsynced plan and open the newer cloud version? You can import missing tasks from the backup.")) return;
+    find("backup").click();
+    pending = null;
+    cachePending();
+    location.reload();
+  };
+  window.addEventListener("beforeunload",event=>{
+    if (pending) { event.preventDefault(); event.returnValue = ""; }
+  });
+  window.addEventListener("online",sync);
+  window.addEventListener("focus",sync);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden) sync();});
+  setInterval(()=>{if (!document.hidden) sync();},15000);
+  if (pending) {
+    statusText("Saving pending changes…");
+    sync();
+  }
+  else statusText("Tasks synced");
+}
+
+function readGuest() {
+  try { return JSON.parse(localStorage.getItem("prepboard-v1")) || []; } catch { return []; }
+}
+function importTasks(rows) {
+  if (!Array.isArray(rows) || rows.some(t=>!t || typeof t.title!=="string" || !t.title.trim() ||
+    typeof t.category!=="string" || !t.category.trim() || !Number.isInteger(t.minutes) ||
+    t.minutes<1 || t.minutes>600 || typeof t.done!=="boolean" ||
+    (t.steps!=null && (!Array.isArray(t.steps)||t.steps.some(step=>typeof step?.title!=="string"))) ||
+    ["due","note","priority","repeat"].some(key=>t[key]!=null && typeof t[key]!=="string"))) {
+    alert("Invalid task backup."); return;
+  }
+  const signature = t=>JSON.stringify([t.title,t.category,t.minutes,t.due||"",t.note||"",t.priority||"",t.repeat||"",t.steps||[],t.done]);
+  const known = new Set(tasks.map(signature));
+  const fresh = rows.filter(t=>!known.has(signature(t)));
+  if (!fresh.length) return alert("No new tasks to import.");
+  if (!confirm("Copy "+fresh.length+" tasks, including their notes, to "+account.textContent+"? The originals will stay on this device.")) return;
+  for (const task of fresh) tasks.push({...task,id:crypto.randomUUID()});
+  applyPlan(structuredClone(syncedPlan()));
+  savePlan();
+  find("menu").close();
+  feedback("Tasks imported");
+}
+
+
 
 const find = id => document.getElementById(id);
 const storageKey = "prepboard-v1";
@@ -8,19 +257,21 @@ let tasks = [];
 
 // Restore the last saved plan when the page opens.
 try {
-  tasks = JSON.parse(localStorage.getItem(storageKey) || "[]");
+  tasks = user ? source.tasks : JSON.parse(device.getItem(storageKey) || "[]");
   if (!Array.isArray(tasks)) tasks = [];
 } catch {
   find("status").textContent = "Could not load your previous plan.";
 }
 
 function saveAndShow() {
+  if (user) for (const task of tasks) task.id ||= crypto.randomUUID();
   try {
-    localStorage.setItem(storageKey, JSON.stringify(tasks));
+    savePlan();
   } catch {
     find("status").textContent = "Storage unavailable. Changes may disappear after refresh.";
   }
   render();
+  if (selected) showTime();
 }
 
 let area = "Study plan";
@@ -31,7 +282,7 @@ let quick = "";
 const listKey = "prepboard-lists";
 const defaults = ["DSA","Aptitude","Comm skills","Interview","Projects","Core CS"];
 let settings = {};
-try { settings = JSON.parse(localStorage.getItem(listKey)) || {}; }
+try { settings = user ? source.lists || {} : JSON.parse(device.getItem(listKey)) || {}; }
 catch { find("status").textContent = "Using default categories and priorities."; }
 const categories = Array.isArray(settings.categories) && settings.categories.length ? settings.categories : [...defaults];
 const priorities = Array.isArray(settings.priorities) ? settings.priorities : ["High","Medium","Low"];
@@ -75,7 +326,7 @@ function setupLists() {
     areas.splice(1,areas.length-1,...categories);
     populate();
     try {
-      localStorage.setItem(listKey,JSON.stringify({categories,priorities,templates:templateMap}));
+      if (!user) device.setItem(listKey,JSON.stringify({categories,priorities,templates:templateMap}));
     } catch { find("status").textContent = "Your list settings could not be saved."; }
     saveAndShow();
     if (manager.open) draw();
@@ -185,7 +436,7 @@ function setupLists() {
   find("cancelLabel").onclick = () => modal.close();
   find("addCategory").onclick = () => { key = "category"; change("Add"); };
   find("addPriority").onclick = () => { key = "priority"; change("Add"); };
-  find("manageLists").onclick = () => { key = "category"; draw(); manager.showModal(); };
+  find("manageLists").onclick = () => { find("menu").close(); key = "category"; draw(); manager.showModal(); };
   find("categoriesTab").onclick = () => { key = "category"; draw(); };
   find("prioritiesTab").onclick = () => { key = "priority"; draw(); };
   find("newLabel").onclick = () => change("Add");
@@ -208,11 +459,11 @@ const historyDays = readSetting("prepboard-activity", {});
 const unlocked = new Set(readSetting("prepboard-awards", []));
 let toastTimer;
 function readSetting(key, fallback) {
-  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  try { return JSON.parse(device.getItem(key)) ?? fallback; }
   catch { return fallback; }
 }
 function remember(key, data) {
-  try { localStorage.setItem(key, JSON.stringify(data)); }
+  try { device.setItem(key, JSON.stringify(data)); }
   catch { find("status").textContent = "Storage unavailable. Changes may disappear after refresh."; }
 }
 function shifted(key, days) {
@@ -276,16 +527,15 @@ function refreshInsights(announce=false) {
     remember("prepboard-awards",[...unlocked]);
     if (announce) celebrate("★ Unlocked · " + newWins.map(([name])=>name).join(" + "));
   }
-  find("streakNum").textContent = streak + (streak===1 ? " day" : " days");
+  find("streakNum").textContent = streak + "-day";
   find("weekNum").textContent = recent + (recent===1 ? " task" : " tasks");
   find("activeNum").textContent = active + " / 84";
   find("awardNum").textContent = unlocked.size + " / " + awards.length;
   find("insightSummary").textContent = "Current streak · " + find("streakNum").textContent + "   /   " + total + " tasks finished   /   " + blocks + " focus blocks";
   const metric = find("chartMode").value;
   const maximum = Math.max(1,...week.map(d=>countOn(d,metric)));
-  const miniMax = Math.max(1,...week.map(d=>countOn(d,"tasks")));
   find("bars").replaceChildren();
-  find("miniBars").replaceChildren();
+
   function inspect(day) {
     find("dayInfo").textContent = dateText(day,{weekday:"short",month:"short",day:"numeric",year:"numeric"}) + "  ·  Tasks: " + countOn(day,"tasks") + "  ·  Focus blocks: " + countOn(day,"focus");
   }
@@ -297,9 +547,7 @@ function refreshInsights(announce=false) {
     column.append(String(count),bar,dateText(day,{weekday:"short"}));
     column.onclick = () => inspect(day);
     find("bars").append(column);
-    const mini = document.createElement("i");
-    mini.style.height = Math.max(4,28*countOn(day,"tasks")/miniMax)+"px";
-    find("miniBars").append(mini);
+
   });
   find("period").textContent = dateText(days[0])+" – "+dateText(today);
   find("heat").replaceChildren();
@@ -324,13 +572,11 @@ function refreshInsights(announce=false) {
     find("badges").append(item);
   });
 }
-for (const id of ["streakCard","weekCard","activityCard","awardCard"]) {
-  find(id).onclick = () => {
-    refreshInsights();
-    find("insights").showModal();
-    find("insights").scrollTop = id==="awardCard" ? find("insights").scrollHeight : 0;
-  };
-}
+find("progressLine").onclick = () => {
+  refreshInsights();
+  find("insights").showModal();
+  find("insights").scrollTop = 0;
+};
 find("closeInsights").onclick = () => find("insights").close();
 find("chartMode").onchange = () => refreshInsights();
 
@@ -362,7 +608,7 @@ function makeNext(task) {
     due=shifted(base,step*Math.max(1,Math.floor(daysLate/step)+1));
   }
   task.nextCreated = true;
-  tasks.push({...task,done:false,due,anchor,nextCreated:false,finishedOn:null,
+  tasks.push({...task,id:undefined,done:false,due,anchor,nextCreated:false,finishedOn:null,
     steps:(task.steps || []).map(step=>({title:step.title,done:false}))});
   return due;
 }
@@ -385,7 +631,7 @@ function checklist(task,details) {
     input.checked=!!step.done;
     input.onchange=()=>{
       step.done=input.checked;
-      remember(storageKey,tasks);
+      try { savePlan(); } catch { feedback("Could not save this subtask."); }
       update();
     };
     line.append(input,step.title);
@@ -429,6 +675,8 @@ find("search").oninput = () => {
 };
 find("sort").onchange = render;
 function render() {
+  const dueToday = tasks.filter(t=>!t.done && t.due === today).length;
+  find("dueCount").textContent = dueToday + (dueToday===1 ? " task" : " tasks") + " due today";
   find("heading").textContent = area;
   find("areas").replaceChildren();
   for (const name of areas) {
@@ -650,11 +898,11 @@ function applyTheme(name) {
   document.documentElement.dataset.theme=name;
   find("theme").value=name;
 }
-try { applyTheme(localStorage.getItem("prepboard-theme")); }
+try { applyTheme(device.getItem("prepboard-theme")); }
 catch { applyTheme("light"); }
 find("theme").onchange = () => {
   applyTheme(find("theme").value);
-  try { localStorage.setItem("prepboard-theme",find("theme").value); }
+  try { device.setItem("prepboard-theme",find("theme").value); }
   catch { find("status").textContent = "Theme applies to this visit only."; }
 };
 
@@ -678,7 +926,15 @@ find("timeForm").onsubmit = event => {
 };
 let seconds = sessionLength;
 let deadline = 0;
+// Absolute deadlines survive reloads. Paused sessions retain their remaining seconds.
+let lastTimer = "";
 function showTime() {
+  const state = JSON.stringify({deadline,seconds:deadline ? null : seconds,focusing,sessionLength,
+    task:selected ? [tasks.indexOf(selected),selected.title] : null});
+  if (state !== lastTimer) {
+    try { sessionStorage.setItem(timerKey,state); lastTimer = state; }
+    catch { find("status").textContent = "Timer cannot be restored after reload."; }
+  }
   find("clock").parentElement.style.setProperty("--left", seconds / sessionLength * 100 + "%");
   const pad = number => String(number).padStart(2, "0");
   find("clock").textContent = pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
@@ -692,7 +948,7 @@ function showDaily() {
 function loadDaily() {
   dailyCount = 0;
   try {
-    const record = JSON.parse(localStorage.getItem("prepboard-focus"));
+    const record = JSON.parse(device.getItem("prepboard-focus"));
     if (record?.day === today && Number.isInteger(record.count)) dailyCount = record.count;
   } catch { /* Count in memory if storage is unavailable. */ }
   showDaily();
@@ -702,6 +958,7 @@ loadDaily();
 function tick() {
   if (today !== dayKey()) {
     today = dayKey();
+    updateCountdown();
     find("date").textContent = new Date().toLocaleDateString("en-GB", {weekday:"long",day:"numeric",month:"long"});
     loadDaily();
     refreshInsights();
@@ -715,7 +972,7 @@ function tick() {
       dailyCount++;
       showDaily();
       if (dailyCount===Number(find("goal").value) && find("rewardToast").hidden) celebrate("★ Daily focus goal reached!");
-      try { localStorage.setItem("prepboard-focus", JSON.stringify({day:today, count:dailyCount})); }
+      try { device.setItem("prepboard-focus", JSON.stringify({day:today, count:dailyCount})); }
       catch { find("status").textContent = "Focus count applies to this visit only."; }
     }
     deadline = 0;
@@ -753,6 +1010,25 @@ find("start").onclick = () => {
   }
   showTime();
 };
+function restoreTimer() {
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(timerKey)); } catch { return; }
+  if (!saved || typeof saved.focusing !== "boolean" ||
+      !Number.isFinite(saved.deadline) || saved.deadline < 0 ||
+      !(saved.sessionLength >= 60 && saved.sessionLength <= 7200) ||
+      (!saved.deadline && !(saved.seconds > 0 && saved.seconds <= saved.sessionLength))) return;
+  if (saved.task) {
+    const task = tasks[saved.task[0]];
+    if (!task || task.done || task.title !== saved.task[1]) return;
+    selected = task;
+  }
+  ({deadline,focusing,sessionLength} = saved);
+  seconds = saved.seconds ?? sessionLength;
+  find("focusMode").setAttribute("aria-pressed",String(focusing));
+  find("breakMode").setAttribute("aria-pressed",String(!focusing));
+  tick();
+}
+restoreTimer();
 showTime();
 refreshInsights();
 setInterval(tick, 250);
@@ -803,6 +1079,7 @@ function updateDashboard(plan) {
   find("expandSets").textContent = open ? "Hide sets" : "Show sets";
   find("expandSets").setAttribute("aria-expanded", String(open));
   find("setList").hidden = !open;
+  find("setNote").hidden = !open;
   // Suggest the nearest deadline, breaking ties with priority. Never change stored order.
   const term = find("search").value.trim().toLowerCase();
   const next = plan.filter(t => !t.done && (!quick || matchesQuick(t,quick)) && containsTerm(t, term)).sort((a,b) =>
@@ -843,7 +1120,22 @@ function showGoal() {
   find("goalDots").classList.toggle("reached",dailyCount >= target);
 }
 
+function updateCountdown() {
+  const date = find("examDate").value;
+  const delta = (Date.parse(date) - Date.parse(today))/86400000;
+  find("countdown").textContent = !date ? "" : delta < 0 ? "Date passed" :
+    delta === 0 ? "Test today" : delta === 1 ? "Tomorrow" : delta + " days left";
+}
+
 function setupDashboard() {
+  const exam = find("examDate");
+  exam.value = user ? source.exam || "" : readSetting("prepboard-exam","");
+  exam.onchange = ()=>{
+    if (!exam.validity.valid) return;
+    if (user) savePlan(); else remember("prepboard-exam",exam.value);
+    updateCountdown();
+  };
+  updateCountdown();
   setupLists();
   const sets = [
     ["DSA warm-up","DSA",["Trace binary search","Solve a two-pointer problem","Write edge cases"]],
@@ -851,12 +1143,15 @@ function setupDashboard() {
     ["SQL revision","Core CS",["Compare INNER and LEFT JOIN","Write a GROUP BY query","Find duplicate rows"]],
     ["Aptitude drill","Aptitude",["Solve three ratio questions","Practise percentages","Review mistakes"]],
     ["Speak clearly","Comm skills",["Record a short introduction","Summarise a technical article","Review filler words"]],
-    ["Project polish","Projects",["Test the mobile layout","Check an empty state","Update the README"]]
+    ["Project polish","Projects",["Test the mobile layout","Check an empty state","Update the README"]],
+    ["TCS · Aptitude","Aptitude",["TCS practice: solve five ratio questions","TCS practice: solve a time and work set","TCS practice: redo two missed questions"]],
+    ["Infosys · Reasoning","Aptitude",["Infosys practice: trace two pseudocode loops","Infosys practice: solve a seating puzzle","Infosys practice: explain the reasoning aloud"]],
+    ["Amazon · Coding","DSA",["Amazon practice: list Two Sum edge cases","Amazon practice: implement a hash map solution","Amazon practice: explain time and space complexity"]]
   ];
   sets.forEach(([name,original,titles],i) => {
     const button = document.createElement("button");
     const icon = document.createElement("span");
-    icon.textContent = ["</>","◎","▤","%","Aa","◇"][i];
+    icon.textContent = ["</>","◎","▤","%","Aa","◇","T","I","A"][i];
     icon.style.setProperty("--tone",colorFor(templateCategory(original)));
     const copy = document.createElement("span");
     const sub = document.createElement("small");
@@ -889,19 +1184,19 @@ function setupDashboard() {
     }
   });
   try {
-    find("pad").value = localStorage.getItem("prepboard-pad") || "";
-    const goal = localStorage.getItem("prepboard-goal");
+    find("pad").value = device.getItem("prepboard-pad") || "";
+    const goal = device.getItem("prepboard-goal");
     if (["1","2","3","4","6","8"].includes(goal)) find("goal").value = goal;
   } catch { find("padState").textContent = "This tab only"; }
   find("goal").onchange = () => {
     showGoal();
-    try { localStorage.setItem("prepboard-goal",find("goal").value); }
+    try { device.setItem("prepboard-goal",find("goal").value); }
     catch { feedback("Goal applies to this visit only"); }
   };
   find("pad").oninput = () => {
     try {
-      localStorage.setItem("prepboard-pad",find("pad").value);
-      find("padState").textContent = "✓ Saved locally";
+      device.setItem("prepboard-pad",find("pad").value);
+      find("padState").textContent = "Saved on this device";
     } catch { find("padState").textContent = "Not saved · copy your notes"; }
   };
   find("exportPlan").onclick = () => {
@@ -916,55 +1211,13 @@ function setupDashboard() {
   };
 }
 
-// Keep sign-in independent of the planner.
-const sdk = document.createElement("script");
-sdk.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-sdk.onload = setupAuth;
-sdk.onerror = () => { find("status").textContent = "Sign-in unavailable. Your local plan still works."; };
-document.head.append(sdk);
+find("jumpTimer").onclick = ()=>find("timer").scrollIntoView({block:"center"});
+find("jumpPlan").onclick = ()=>window.scrollTo(0,0);
 
-function setupAuth() {
-  const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
-  find("googleLogin").addEventListener("click", async () => {
-    const { error } = await supabaseClient.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: "https://shahsaumya-dev.github.io/prepboard/"
-      }
-    });
-
-    if (error) {
-      console.error("Login failed:", error.message);
-      alert("Login failed. Please try again.");
-    }
-  });
-  // Update UI when authentication state changes
-  supabaseClient.auth.onAuthStateChange((event, session) => {
-    if (session) {
-      const user = session.user;
-
-      find("googleLogin").hidden = true;
-      find("userName").hidden = false;
-      find("logout").hidden = false;
-
-      find("userName").textContent =
-        user.user_metadata.full_name || user.email;
-    } else {
-      find("googleLogin").hidden = false;
-      find("userName").hidden = true;
-      find("logout").hidden = true;
-      find("userName").textContent = "";
-    }
-  });
-  // Logout user
-  find("logout").addEventListener("click", async () => {
-    const { error } = await supabaseClient.auth.signOut({
-      scope: "local"
-    });
-
-    if (error) {
-      console.error("Logout error:", error.message);
-      alert("Logout could not be fully completed.");
-    }
-  });
+connectPlan();
+if (!user && ui("syncState").textContent==="Opening planner…") statusText("Guest · Tasks saved in this browser");
 }
+boot().catch(()=>{
+  statusText("Planner could not open. Retry to protect your saved tasks.");
+  ui("reload").hidden=false;
+});
