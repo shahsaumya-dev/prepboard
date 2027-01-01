@@ -5,25 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepboard — Placement Preparation Planner</title>
 <link rel="stylesheet" href="style.css">
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="script.js"></script>
 </head>
 <body>
 <header>
   <b><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="#6356e9" d="M0 27 8 3h6L6 27zm9 0 8-24h6l-8 24zm9 0 5-15h6l-5 15z"/></svg>Prepboard</b>
   <time id="date"></time>
-  <button id="googleLogin" type="button">Sign in with Google</button>
+  <button hidden id="googleLogin" type="button">Sign in with Google</button>
   <span id="userName" hidden></span>
-<button id="logout" type="button" hidden>Logout</button>
+  <button id="logout" type="button" hidden>Logout</button>
   <button id="theme"></button>
 </header>
 <main>
   <nav aria-label="Study areas"><small>WORKSPACE</small><div id="areas"></div></nav>
   <article>
     <div class="top"><h1 id="heading">Study plan</h1><button class="primary" id="newTask">＋ Add New Task</button></div>
+    <p class="local">Tasks stay in this browser, even when signed in.</p>
     <div class="summary"><span id="headline"></span> · <span id="minutes"></span><strong id="percent"></strong></div>
     <div id="ring"></div>
     <div id="tabs"><button>All tasks</button><button>Pending</button><button>Completed</button></div>
+    <div class="tools">
+      <input type="search" id="search" aria-label="Search tasks" placeholder="Search tasks…">
+      <select id="sort" aria-label="Sort tasks"><option value="added">As added</option><option value="priority">Priority first</option><option value="due">Due date</option></select>
+    </div>
+    <div id="feedback" hidden><span id="message" role="status"></span><button id="undo" hidden>Undo</button></div>
     <ul id="list"></ul>
     <div id="emptyBox"><h2 id="empty"></h2><p id="hint">Start with a practice plan for DSA, SQL and project work. You can edit every task.</p><button id="sample">Try a sample plan →</button></div>
     <p id="status" role="status"></p>
@@ -34,6 +39,7 @@
       <div class="dial"><output id="clock" aria-live="off">25:00</output></div>
       <div id="current">Open focus session</div>
       <button id="start">Start</button><button id="reset" aria-label="Reset timer" title="Reset timer">↺</button>
+      <div id="daily"></div>
       <div id="notice" role="status"></div>
     </section>
     <h2>Study areas</h2><p>Completed / planned</p><div id="stats"></div>
@@ -48,6 +54,8 @@
           <option>Interview</option><option>Projects</option><option>Core CS</option>
         </select></label>
         <label>Minutes<input id="duration" type="number" required min="1" max="600" value="45"></label>
+        <label>Due date (optional)<input id="due" type="date" max="9999-12-31"></label>
+        <label class="important"><input id="important" type="checkbox"> High priority</label>
         <button class="primary" id="submitTask">+ Add task</button>
         <button type="button" id="cancel">Cancel edit</button>
       </form>

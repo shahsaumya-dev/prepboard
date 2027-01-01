@@ -1,34 +1,25 @@
 # Prepboard
 
-A placement preparation planner for students balancing coding practice, project work and interview revision. Build a study plan and see how much time is left as you check off tasks.
+A placement study planner built with HTML, CSS and vanilla JavaScript. Plan a short practice session without creating an account.
 
-![Prepboard showing a sample study plan, progress and focus timer](preview.png)
+![Prepboard with a sample plan and a 25-minute timer](preview.png)
 
-## Features
-
-- Add, edit, complete or remove tasks across six placement categories.
-- Choose a study area, filter by completion status and compare progress by category.
-- Switch between light and dark themes.
-- Press the play icon beside a pending task to focus on it. Start, pause or reset a 25-minute focus session or a 5-minute break. Changing modes or reloading resets the timer. The timer does not mark tasks complete.
-
-## Run locally
-
-Download or clone this repository. Keep index.html, style.css and script.js together and open index.html in a browser. No packages or API keys required.
+[Live site](https://shahsaumya-dev.github.io/prepboard/) · [Project walkthrough and interview guide (Roman Hinglish)](PREPBOARD-GUIDE.md)
 
 ## Try it
 
-1. Choose **Try a sample plan** on an empty board.
-2. The board should show 33% complete and 45 minutes left.
-3. Check off the 20-minute project task. Expect 67% and 25 minutes left.
-4. Select Pending. Only SQL revision should remain visible.
+Open index.html with script.js and style.css alongside it. No build step. For local development use a local static server such as VS Code Live Server. Google sign-in is configured to return to the deployed GitHub Pages site.
 
-5. Edit a task and refresh to check that the change persists when storage is available.
-6. Start the focus timer, pause it and choose Break. The clock should reset to 05:00.
+1. On an empty board choose **Try a sample plan**. One of three tasks is complete, leaving 45 minutes.
+2. Choose **Priority first**. Search for SQL. The list narrows, while the area summary stays at 33%.
+3. Clear search. Complete the 20-minute project task. The summary becomes 67% with 25 minutes left.
+4. Edit a due date, remove the task, then use **Undo** within eight seconds. Refresh to check persistence.
+5. Press the play icon on a pending task. Pause, resume or reset a 25-minute focus block. Break mode lasts 5 minutes. Finishing a focus block increments today's counter. It does not complete the task.
 
-## How it works
+## Design and limits
 
-HTML defines the form, CSS adapts the layout to narrow screens, and JavaScript updates the list and progress ring. Completion is based on task count in the selected study area. Status tabs only change which tasks are visible. Remaining time sums the minutes for unfinished tasks.
+Six study areas, status filters, search, local calendar deadlines, priority sorting and light/dark themes. The timer uses a target timestamp and resets on reload. The daily counter follows the device's local date.
 
-The plan is stored in browser localStorage when available. Local file storage behavior varies by browser. Switching to a hosted URL starts a separate plan. Clearing site data removes saved tasks. There is no login or device sync.
+The task list, theme and daily count use browser localStorage. Tasks are shared by users of this browser profile on the same origin. Clearing site data removes them. Sign-in is optional and does not sync or separate tasks. No email reminders. The planner starts independently of the Supabase CDN. The public client uses a publishable key only.
 
 Built as an AI-assisted learning project.

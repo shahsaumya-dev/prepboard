@@ -2,10 +2,6 @@ const supabaseUrl = "https://mdeicelmoydtkyktzxhe.supabase.co";
 
 const supabaseKey = "sb_publishable_PyTRG9Z2pcdLoY3DODXl0Q_yESPipxx";
 
-const supabaseClient = window.supabase.createClient(
-  supabaseUrl,
-  supabaseKey
-);
 const find = id => document.getElementById(id);
 const storageKey = "prepboard-v1";
 let tasks = [];
@@ -37,6 +33,35 @@ find("date").textContent = new Date().toLocaleDateString("en-GB", {weekday:"long
 for (const button of find("tabs").children) {
   button.onclick = () => { filter = button.textContent; render(); };
 }
+// Use local calendar dates so the day changes at local midnight.
+function dayKey() {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth()+1, now.getDate()].map(n => String(n).padStart(2,"0")).join("-");
+}
+let today = dayKey();
+function dueLabel(value) {
+  if (value === today) return "Due today";
+  const date = new Date(value + "T12:00:00");
+  return (value < today ? "Overdue · " : "Due ") + date.toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"});
+}
+let removed = null;
+let hideMessage;
+function feedback(text, undoItem = null) {
+  clearTimeout(hideMessage);
+  removed = undoItem;
+  find("message").textContent = text;
+  find("undo").hidden = !removed;
+  find("feedback").hidden = false;
+  hideMessage = setTimeout(() => { find("feedback").hidden = true; removed = null; }, 8000);
+}
+find("undo").onclick = () => {
+  if (!removed) return;
+  tasks.splice(removed.index, 0, removed.task);
+  feedback("Task restored");
+  saveAndShow();
+};
+find("search").oninput = render;
+find("sort").onchange = render;
 function render() {
   find("heading").textContent = area;
   find("areas").replaceChildren();
@@ -72,7 +97,13 @@ function render() {
   const list = find("list");
   list.replaceChildren();
 
-  tasks.forEach((task, index) => {
+  const query = find("search").value.trim().toLowerCase();
+  // Sort a copy. Keep original indexes for remove and undo.
+  const rows = tasks.map((task, index) => ({task, index}));
+  if (find("sort").value === "priority") rows.sort((a,b) => Number(!!b.task.important) - Number(!!a.task.important));
+  if (find("sort").value === "due") rows.sort((a,b) => (a.task.due || "99999").localeCompare(b.task.due || "99999"));
+  rows.forEach(({task, index}) => {
+    if (!task.title.toLowerCase().includes(query)) return;
     if (area !== areas[0] && task.category !== area) return;
     if (filter === "Pending" && task.done) return;
     if (filter === "Completed" && !task.done) return;
@@ -85,6 +116,13 @@ function render() {
     check.onchange = () => {
       task.done = check.checked;
       saveAndShow();
+      if (task.done && plan.every(item => item.done)) {
+        feedback(area === areas[0] ? "★ Plan complete! Enjoy a break." : "★ " + area + " complete!");
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          find("percent").animate([{transform:"scale(1)"},{transform:"scale(1.3)"},{transform:"scale(1)"}], 520);
+        }
+      }
+      (find(check.id) || find("tabs").querySelector("[aria-pressed=true]")).focus({preventScroll:true});
     };
     const title = document.createElement("label");
     title.htmlFor = check.id;
@@ -93,6 +131,12 @@ function render() {
     details.textContent = task.category + " · " + task.minutes + " min";
     details.className = "dot";
     details.style.setProperty("--dot", colorFor(task.category));
+    if (task.important || (task.due && !task.done)) {
+      const badge = document.createElement("em");
+      badge.textContent = [task.important && "★ High", !task.done && task.due && dueLabel(task.due)].filter(Boolean).join(" · ");
+      if (!task.done && task.due && task.due < today) badge.className = "late";
+      details.append(badge);
+    }
     const play = document.createElement("button");
     play.className = "play";
     play.textContent = "▷";
@@ -112,6 +156,8 @@ function render() {
     edit.setAttribute("aria-label", "Edit " + task.title);
     edit.onclick = () => {
       editing = task;
+      find("due").value = task.due || "";
+      find("important").checked = !!task.important;
       find("task").value = task.title;
       find("category").value = task.category;
       find("duration").value = task.minutes;
@@ -126,6 +172,7 @@ function render() {
     remove.onclick = () => {
       if (editing === task) resetForm();
       tasks.splice(index, 1);
+      feedback("Task removed", {task, index});
       saveAndShow();
     };
     row.append(check, title, details, play, edit, remove);
@@ -145,12 +192,13 @@ find("form").onsubmit = event => {
     find("task").reportValidity();
     return;
   }
-  const fields = {title, category: find("category").value, minutes: Number(find("duration").value)};
+  const fields = {title, category: find("category").value, minutes: Number(find("duration").value),
+    due: find("due").value, important: find("important").checked};
   // Keep the original completion status when editing.
   if (editing) Object.assign(editing, fields);
   else tasks.push({...fields, done: false});
   resetForm();
-  find("task").value = "";
+  find("search").value = "";
   area = areas[0];
   filter = "All tasks";
   saveAndShow();
@@ -158,10 +206,11 @@ find("form").onsubmit = event => {
 };
 
 find("sample").onclick = () => {
+  find("search").value = "";
   tasks = [
     {title:"Solve two array problems", category:"DSA", minutes:30, done:true},
     {title:"Test my planner on mobile", category:"Projects", minutes:20, done:false},
-    {title:"Revise SQL joins", category:"Core CS", minutes:25, done:false}
+    {title:"Revise SQL joins", category:"Core CS", minutes:25, done:false, important:true, due:dayKey()}
   ];
   area = areas[0];
   filter = "All tasks";
@@ -229,10 +278,35 @@ function showTime() {
   find("clock").textContent = pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
   find("start").textContent = deadline ? "Pause" : seconds === sessionLength ? "Start" : "Resume";
 }
+let dailyCount = 0;
+function showDaily() {
+  find("daily").textContent = dailyCount + (dailyCount === 1 ? " focus session today" : " focus sessions today");
+}
+function loadDaily() {
+  dailyCount = 0;
+  try {
+    const record = JSON.parse(localStorage.getItem("prepboard-focus"));
+    if (record?.day === today && Number.isInteger(record.count)) dailyCount = record.count;
+  } catch { /* Count in memory if storage is unavailable. */ }
+  showDaily();
+}
+loadDaily();
 function tick() {
+  if (today !== dayKey()) {
+    today = dayKey();
+    find("date").textContent = new Date().toLocaleDateString("en-GB", {weekday:"long",day:"numeric",month:"long"});
+    loadDaily();
+    render();
+  }
   if (!deadline) return;
   seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
   if (seconds === 0) {
+    if (sessionLength === 1500) {
+      dailyCount++;
+      showDaily();
+      try { localStorage.setItem("prepboard-focus", JSON.stringify({day:today, count:dailyCount})); }
+      catch { find("status").textContent = "Focus count applies to this visit only."; }
+    }
     deadline = 0;
     seconds = sessionLength;
     find("notice").textContent = sessionLength === 1500 ? "Focus complete! Take a break." : "Break complete! Ready to focus?";
@@ -268,47 +342,55 @@ find("start").onclick = () => {
 };
 setInterval(tick, 250);
 render();
-// Google Login
-find("googleLogin").addEventListener("click", async () => {
-  const { error } = await supabaseClient.auth.signInWithOAuth({
-    provider: "google",
-options: {
-  redirectTo: "https://shahsaumya-dev.github.io/prepboard/"
+// Load sign-in independently so the planner works even if the CDN is offline.
+const sdk = document.createElement("script");
+sdk.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+sdk.onload = setupAuth;
+sdk.onerror = () => { find("status").textContent = "Sign-in unavailable. Your local plan still works."; };
+document.head.append(sdk);
+
+function setupAuth() {
+  const supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+  find("googleLogin").addEventListener("click", async () => {
+    const { error } = await supabaseClient.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: "https://shahsaumya-dev.github.io/prepboard/"
+      }
+    });
+
+    if (error) {
+      console.error("Login failed:", error.message);
+      alert("Login failed. Please try again.");
+    }
+  });
+  // Update UI when authentication state changes
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (session) {
+      const user = session.user;
+
+      find("googleLogin").hidden = true;
+      find("userName").hidden = false;
+      find("logout").hidden = false;
+
+      find("userName").textContent =
+        user.user_metadata.full_name || user.email;
+    } else {
+      find("googleLogin").hidden = false;
+      find("userName").hidden = true;
+      find("logout").hidden = true;
+      find("userName").textContent = "";
+    }
+  });
+  // Logout user
+  find("logout").addEventListener("click", async () => {
+    const { error } = await supabaseClient.auth.signOut({
+      scope: "local"
+    });
+
+    if (error) {
+      console.error("Logout error:", error.message);
+      alert("Logout could not be fully completed.");
+    }
+  });
 }
-  });
-
-  if (error) {
-    console.error("Login failed:", error.message);
-    alert("Login failed. Please try again.");
-  }
-});
-// Update UI when authentication state changes
-// Update UI when authentication state changes
-supabaseClient.auth.onAuthStateChange((event, session) => {
-  if (session) {
-    const user = session.user;
-
-    find("googleLogin").hidden = true;
-    find("userName").hidden = false;
-    find("logout").hidden = false;
-
-    find("userName").textContent =
-      user.user_metadata.full_name || user.email;
-  } else {
-    find("googleLogin").hidden = false;
-    find("userName").hidden = true;
-    find("logout").hidden = true;
-    find("userName").textContent = "";
-  }
-});
-// Logout user
-find("logout").addEventListener("click", async () => {
-  const { error } = await supabaseClient.auth.signOut({
-    scope: "local"
-  });
-
-  if (error) {
-    console.error("Logout error:", error.message);
-    alert("Logout could not be fully completed.");
-  }
-});
