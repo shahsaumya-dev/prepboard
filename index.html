@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepboard — Placement Preparation Planner</title>
-<link rel="stylesheet" href="style.css?v=board15">
-<script defer src="script.js?v=board15"></script>
+<link rel="stylesheet" href="style.css?v=board16">
+<script defer src="script.js?v=board16"></script>
 </head>
 <body>
 <header>
@@ -80,6 +80,7 @@
     <div class="top" id="planTop"><h1 id="heading">Study plan</h1><button class="primary" id="newTask">＋ Add New Task</button></div>
     <div class="exam"><label for="examDate">When is your test?</label><input aria-describedby="countdown" type="date" id="examDate" max="9999-12-31"><strong id="countdown" role="status"></strong></div>
 
+    <details id="revisions" open hidden></details>
     <div class="summary"><span id="headline"></span> · <span id="minutes"></span><strong id="percent"></strong></div>
     <div id="ring"></div>
     <button id="progressLine" aria-haspopup="dialog" title="View study progress">
@@ -166,13 +167,13 @@
   </form>
   <dl>
     <dt>1. Plan your week</dt>
-    <dd>Set a test date to see how many days you have left. On an empty board, try a sample plan or pick a practice set.</dd>
+    <dd>Set a test date to see how many days you have left. On an empty board, try a sample plan or pick a practice set. Each set adds three tasks with links to questions or interview examples.</dd>
     <dt>2. Add a task</dt>
     <dd>Choose <strong>Add New Task</strong>, enter a topic like “Revise SQL joins”, then pick a category and duration. Add a due date or subtasks if needed.</dd>
     <dt>3. Start a focus session</dt>
     <dd>Select <strong>Start timer</strong> or the play button beside a task. Use <strong>Adjust timer</strong> to change the focus and break lengths.</dd>
     <dt>4. Track your progress</dt>
-    <dd>Tick a task when you finish it. Select the streak below your study plan to see your weekly activity and achievements.</dd>
+    <dd>Tick a task when you finish it. Under Completed, choose “Revise later?” for tomorrow (Hard), in 3 days (Medium) or in 7 days (Easy). When a revision is due, use “Reviewed?” in your revision queue to schedule it again or finish. Select the streak below your study plan to see your weekly activity and achievements.</dd>
     <dt>5. Sync across devices</dt>
     <dd>Guest tasks stay in this browser. Sign in with the same Google account on both devices. To bring existing tasks along, choose <strong>Menu → Copy guest tasks to my account</strong>. Wait for <strong>Tasks synced</strong> before switching devices.</dd>
   </dl>

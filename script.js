@@ -243,10 +243,10 @@ function importTasks(rows) {
     typeof t.category!=="string" || !t.category.trim() || !Number.isInteger(t.minutes) ||
     t.minutes<1 || t.minutes>600 || typeof t.done!=="boolean" ||
     (t.steps!=null && (!Array.isArray(t.steps)||t.steps.some(step=>typeof step?.title!=="string"))) ||
-    ["due","note","priority","repeat"].some(key=>t[key]!=null && typeof t[key]!=="string"))) {
+    ["due","note","priority","repeat","reviewOn","practiceId"].some(key=>t[key]!=null && typeof t[key]!=="string"))) {
     alert("Invalid task backup."); return;
   }
-  const signature = t=>JSON.stringify([t.title,t.category,t.minutes,t.due||"",t.note||"",t.priority||"",t.repeat||"",t.steps||[],t.done]);
+  const signature = t=>JSON.stringify([t.title,t.category,t.minutes,t.due||"",t.note||"",t.priority||"",t.repeat||"",t.steps||[],t.done,t.reviewOn||"",t.practiceId||""]);
   const known = new Set(tasks.map(signature));
   const fresh = rows.filter(t=>!known.has(signature(t)));
   if (!fresh.length) return alert("No new tasks to import.");
@@ -693,6 +693,7 @@ find("search").oninput = () => {
 };
 find("sort").onchange = render;
 function render() {
+  showRevisions();
   const dueToday = tasks.filter(t=>!t.done && t.due === today).length;
   find("dueCount").classList.toggle("due", dueToday > 0);
   find("dueCount").textContent = dueToday + (dueToday===1 ? " task" : " tasks") + " due today";
@@ -757,9 +758,11 @@ function render() {
       } else {
         logActivity(task.finishedOn,"tasks",-1);
         task.finishedOn = null;
+        delete task.reviewOn;
       }
       saveAndShow();
-      if (due) feedback("Next task scheduled · " + due);
+      if (task.done && !find(check.id)) feedback("Task complete · Set a revision under Completed");
+      else if (due) feedback("Next task scheduled · " + due);
       else if (task.done && plan.every(item => item.done)) {
         feedback(area === areas[0] ? "★ Plan complete! Enjoy a break." : "★ " + area + " complete!");
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -794,7 +797,9 @@ function render() {
       note.textContent = task.note;
       details.append(note);
     }
+    questionLink(task,details);
     checklist(task,details);
+    if (task.done) revisionPicker(task,details);
     const play = document.createElement("button");
     play.className = "play";
     play.textContent = "▷";
@@ -1002,6 +1007,67 @@ function loadDaily() {
   } catch { /* Count in memory if storage is unavailable. */ }
   showDaily();
 }
+// Store only practice IDs in the plan. URLs come from this catalogue.
+const practice = new Map();
+function questionLink(task, parent) {
+  const item = practice.get(task.practiceId);
+  if (!item) return;
+  const link = document.createElement("a");
+  link.href = item.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.className = "question";
+  link.textContent = item.url.includes("leetcode.com") ? "LeetCode ↗" : "IndiaBix ↗";
+  link.setAttribute("aria-label", item.title + " (opens in a new tab)");
+  parent.append(link);
+}
+
+function revisionPicker(task, parent, reviewing = false) {
+  const pick = document.createElement("select");
+  pick.className = "revise";
+  pick.setAttribute("aria-label", "Revision for " + task.title);
+  const scheduled = task.reviewOn;
+  const caption = reviewing ? "Reviewed?" : !scheduled ? "Revise later?" :
+    scheduled <= today ? "Revision due" : "Revise " + dateText(scheduled);
+  pick.add(new Option(caption,""));
+  pick.options[0].disabled = true;
+  for (const [label, days] of [["Hard · tomorrow",1],["Medium · 3 days",3],["Easy · 7 days",7]]) {
+    pick.add(new Option(label,days));
+  }
+  if (scheduled) pick.add(new Option(reviewing ? "Done · stop revising" : "Cancel revision","0"));
+  pick.onchange = () => {
+    if (!tasks.includes(task)) return;
+    const days = Number(pick.value);
+    if (days) task.reviewOn = shifted(dayKey(),days);
+    else delete task.reviewOn;
+    saveAndShow();
+    feedback(days ? "Next revision · " + dateText(task.reviewOn) : "Removed from revision queue");
+  };
+  parent.append(pick);
+}
+
+function showRevisions() {
+  const queue = find("revisions");
+  const due = tasks.filter(t=>t.done && t.reviewOn && t.reviewOn <= today)
+    .sort((a,b)=>a.reviewOn.localeCompare(b.reviewOn));
+  queue.hidden = !due.length;
+  queue.replaceChildren();
+  if (!due.length) return;
+  const heading = document.createElement("summary");
+  heading.textContent = "Revision queue · " + due.length + " due";
+  queue.append(heading);
+  for (const task of due) {
+    const row = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = task.title;
+    row.append(name);
+    questionLink(task,row);
+    revisionPicker(task,row,true);
+    queue.append(row);
+  }
+}
+
+
 setupDashboard();
 loadDaily();
 function tick() {
@@ -1195,32 +1261,72 @@ function setupDashboard() {
   };
   updateCountdown();
   setupLists();
+  const code = "https://leetcode.com/problems/";
+  const bank = "https://www.indiabix.com/";
+  const aptitude = bank + "aptitude/";
+  const hr = bank + "hr-interview/";
+  const reasoning = bank + "verbal-reasoning/";
   const sets = [
-    ["DSA warm-up","DSA",["Trace binary search","Solve a two-pointer problem","Write edge cases"]],
-    ["Mock interview","Interview",["Practise your introduction","Explain a project decision","Rehearse a STAR answer"]],
-    ["SQL revision","Core CS",["Compare INNER and LEFT JOIN","Write a GROUP BY query","Find duplicate rows"]],
-    ["Aptitude drill","Aptitude",["Solve three ratio questions","Practise percentages","Review mistakes"]],
-    ["HR answer practice","Comm skills",["Record a short introduction","Summarise a technical article","Review filler words"]],
-    ["Project revision","Projects",["Test the mobile layout","Check an empty state","Update the README"]],
-    ["TCS · Aptitude","Aptitude",["TCS practice: solve five ratio questions","TCS practice: solve a time and work set","TCS practice: redo two missed questions"]],
-    ["Infosys · Reasoning","Aptitude",["Infosys practice: trace two pseudocode loops","Infosys practice: solve a seating puzzle","Infosys practice: explain the reasoning aloud"]],
-    ["Amazon · Coding","DSA",["Amazon practice: list Two Sum edge cases","Amazon practice: implement a hash map solution","Amazon practice: explain time and space complexity"]]
+    ["DSA warm-up","DSA",[
+      ["Binary search",code+"binary-search/"],
+      ["Two Sum II · sorted array",code+"two-sum-ii-input-array-is-sorted/"],
+      ["Valid palindrome",code+"valid-palindrome/"]]],
+    ["Mock interview","Interview",[
+      ["Introduce yourself in 60 seconds",hr+"tell-me-about-yourself/"],
+      ["Describe a challenge using STAR",hr+"what-was-the-toughest-challenge-you-have-ever-faced/"],
+      ["Why should we hire you?",hr+"why-should-i-hire-you/"]]],
+    ["SQL revision","Core CS",[
+      ["Join two tables",code+"combine-two-tables/"],
+      ["Find classes with five or more students",code+"classes-with-at-least-5-students/"],
+      ["Find duplicate emails",code+"duplicate-emails/"]]],
+    ["Aptitude drill","Aptitude",[
+      ["Solve three ratio questions",aptitude+"ratio-and-proportion/"],
+      ["Practise percentages",aptitude+"percentage/"],
+      ["Find the missing average",aptitude+"average/"]]],
+    ["HR answer practice","Comm skills",[
+      ["Explain a strength and a weakness",hr+"what-are-your-strengths-and-weaknesses/"],
+      ["Describe how you handle pressure",hr+"can-you-work-under-pressure/"],
+      ["Explain your career goals",hr+"what-are-your-goals/"]]],
+    ["Project revision","Projects",[
+      ["Explain a creative project decision",hr+"give-me-an-example-of-your-creativity/"],
+      ["Walk through the toughest bug you fixed",hr+"what-was-the-toughest-challenge-you-have-ever-faced/"],
+      ["Describe a project deadline you handled",hr+"can-you-work-under-pressure/"]]],
+    ["TCS · Aptitude","Aptitude",[
+      ["TCS practice · ratios",aptitude+"ratio-and-proportion/"],
+      ["TCS practice · time and work",aptitude+"time-and-work/"],
+      ["TCS practice · profit and loss",aptitude+"profit-and-loss/"]]],
+    ["Infosys · Reasoning","Aptitude",[
+      ["Infosys practice · family relationships",reasoning+"blood-relation-test/"],
+      ["Infosys practice · seating arrangements",reasoning+"seating-arrangement/"],
+      ["Infosys practice · work rates",aptitude+"time-and-work/"]]],
+    ["Amazon · Coding","DSA",[
+      ["Amazon practice · contains duplicate",code+"contains-duplicate/"],
+      ["Amazon practice · Two Sum",code+"two-sum/"],
+      ["Amazon practice · valid anagram",code+"valid-anagram/"]]]
   ];
-  sets.forEach(([name,original,titles],i) => {
+  sets.forEach(([name,original,questions],i) => {
+    const titles = questions.map(([title,url]) => {
+      practice.set(title,{title,url});
+      return title;
+    });
     const button = document.createElement("button");
     const icon = document.createElement("span");
     icon.textContent = ["</>","◎","▤","%","Aa","◇","T","I","A"][i];
     icon.style.setProperty("--tone",colorFor(templateCategory(original)));
     const copy = document.createElement("span");
     const sub = document.createElement("small");
-    sub.textContent = "3 tasks · 45 min";
+    sub.textContent = "3 tasks with links · 45 min";
     copy.append(name,sub);
     button.append(icon,copy,"＋");
     button.title = titles.join(" · ");
     button.onclick = () => {
       const category = templateCategory(original);
-      const items = titles.map((title,n) => ({title,category,minutes:[10,25,10][n],done:false}))
-        .filter(item => !tasks.some(t => !t.done && t.title === item.title && t.category === category));
+      const items = titles.map((title,n) => ({title,practiceId:title,category,minutes:[10,25,10][n],done:false}))
+        .filter(item => {
+          const existing = tasks.find(t => !t.done && t.title === item.title && t.category === category);
+          if (existing) existing.practiceId ||= item.practiceId;
+          return !existing;
+        });
       tasks.push(...items);
       clearView();
       find("expandSets").dataset.open = "no";
