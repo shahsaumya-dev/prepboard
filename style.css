@@ -338,8 +338,6 @@ li details label:has(input:checked) {text-decoration:line-through}
 }
 
 .dailyLine {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;width:min(1390px,94%);margin:10px auto 0;border-bottom:1px solid var(--line);padding-bottom:10px}
-#progressLine {padding:9px 0;color:var(--accent);font-weight:600}
-#progressLine:hover {text-decoration:underline}
 
 header,nav,article,.breakdown,.pad,.timer,#setList button {box-shadow:none;border:none;border-radius:0}
 nav,article,.breakdown,#setList button,header {background:transparent}
@@ -407,9 +405,6 @@ li input {accent-color:var(--accent)}
 #menu p {line-height:1.45;overflow-wrap:anywhere}
 #menu label {display:block;margin:12px 0}
 #menu button:not(#closeMenu) {margin:6px 0;width:100%;text-align:left}
-#menu .pad {width:100%}
-#menu #pad {height:105px}
-#menu #padState {display:block}
 #menu a {color:var(--accent)}
 #menu [hidden],header [hidden]{display:none}
 @media(max-width:760px){#googleLogin {order:4;font-size:13px} #menuButton {font-size:13px} .searchbar {order:6}}
@@ -424,4 +419,34 @@ li input {accent-color:var(--accent)}
   #themeToggle {gap:4px}
   #themeToggle b {font-size:18px}
   #menuButton,#jumpTimer {padding-inline:6px}
+}
+
+/* Notes follow the subject list. */
+nav .pad {width:100%;border:0;margin-top:16px;padding:0 6px}
+nav .pad h2 {font-size:18px;margin-bottom:8px}
+nav #pad {display:block;height:145px;border-radius:0;color-scheme:inherit}
+nav #pad::placeholder,nav #padState {color:var(--muted)}
+nav #padState {display:block;margin-top:8px}
+#progressLine {
+  display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;
+  padding:12px 16px;border-radius:10px;text-align:left;
+  background:color-mix(in srgb,#f59e32 12%,var(--bg));color:var(--ink);
+}
+#progressLine:hover {background:color-mix(in srgb,#f59e32 19%,var(--bg))}
+.streakText {display:grid;gap:3px;margin-right:auto}
+.streakText strong {font-size:16px}
+#dueCount {font-size:12px;color:var(--muted);font-weight:500}
+#studyWeek {display:flex;gap:clamp(5px,1vw,14px)}
+#studyWeek span {display:grid;justify-items:center;gap:6px;font-size:11px;color:var(--muted)}
+#studyWeek span::after {content:"";width:12px;height:12px;border-radius:50%;background:color-mix(in srgb,var(--ink) 13%,transparent)}
+#studyWeek .studied::after {background:#df651e}
+#studyWeek .today::after {outline:1.5px solid #df651e;outline-offset:2px}
+#studyWeek .today {color:var(--ink);font-weight:700}
+.progressArrow {font-size:18px;color:var(--accent)}
+@media(max-width:1150px){nav #pad {height:74px}nav .pad {margin:8px 0}}
+@media(max-width:600px){
+  #progressLine {padding:10px;gap:7px;flex-wrap:wrap}
+  #studyWeek {order:4;width:100%;justify-content:space-between;padding:2px 6px 4px}
+  #studyWeek span::after {width:9px;height:9px}
+  nav #pad {font-size:16px;height:98px}
 }

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepboard — Placement Preparation Planner</title>
-<link rel="stylesheet" href="style.css?v=board9">
-<script defer src="script.js?v=board9"></script>
+<link rel="stylesheet" href="style.css?v=board10">
+<script defer src="script.js?v=board10"></script>
 </head>
 <body>
 <header>
@@ -38,14 +38,12 @@
     <button id="manageLists">Manage categories &amp; priorities</button>
     <button id="exportPlan">Download plan</button>
     <button id="backup">Save task backup (.json)</button>
-    <section class="pad"><h2>Quick notes</h2><textarea id="pad" rows="6" maxlength="2000" placeholder="Jot down a formula, link or question…" aria-label="Quick notes"></textarea><div id="padState" role="status">Saved on this device</div></section>
   </div>
 </dialog>
 <div class="accountLine"><span id="syncState" role="status">Opening planner…</span>
 <button id="reload" hidden>Retry</button><button id="resolve" hidden>Review changes</button></div>
 <div id="workspace" inert>
 <div class="dailyLine">
-  <button id="progressLine" aria-haspopup="dialog"><span id="streakNum"></span> streak · <span id="dueCount"></span> <span aria-hidden="true">↗</span></button>
   <div class="exam"><label for="examDate">Test date</label><input type="date" id="examDate" max="9999-12-31"><strong id="countdown" role="status"></strong></div>
 </div>
 <dialog id="insights" aria-labelledby="insightTitle">
@@ -75,8 +73,7 @@
 <div id="rewardToast" role="status" hidden></div>
 <main>
   <nav aria-label="Study areas"><small>WORKSPACE</small><div id="areas"></div>
-
-
+    <section class="pad"><h2>Quick notes</h2><textarea id="pad" rows="6" maxlength="2000" placeholder="Jot down a formula, link or question…" aria-label="Quick notes"></textarea><div id="padState" role="status">Saved on this device</div></section>
   </nav>
   <article>
     <section class="hero">
@@ -87,6 +84,15 @@
 
     <div class="summary"><span id="headline"></span> · <span id="minutes"></span><strong id="percent"></strong></div>
     <div id="ring"></div>
+    <button id="progressLine" aria-haspopup="dialog" title="View study progress">
+      <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true">
+        <path fill="#ed7029" d="M11 1c2 7-4 8-3 14-2-1-3-3-3-5C-4 21 5 29 13 29s16-10 8-21c0 4-2 5-3 5C19 7 15 3 11 1Z"/>
+        <path fill="#ffce6a" d="M13 14c1 5-5 6-5 10a5 5 0 0 0 10 0c0-4-2-7-5-10Z"/>
+      </svg>
+      <span class="streakText"><strong><span id="streakNum"></span> streak</strong><span id="dueCount"></span></span>
+      <span id="studyWeek" aria-hidden="true"></span>
+      <span class="progressArrow" aria-hidden="true">↗</span>
+    </button>
     <div class="controls"><div id="tabs"><button>All tasks</button><button>Pending</button><button>Completed</button></div>
     <div class="tools">
       <select id="sort" aria-label="Sort tasks"><option value="added">As added</option><option value="priority">Priority first</option><option value="due">Due date</option></select>

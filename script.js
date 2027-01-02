@@ -528,6 +528,15 @@ function refreshInsights(announce=false) {
     if (announce) celebrate("★ Unlocked · " + newWins.map(([name])=>name).join(" + "));
   }
   find("streakNum").textContent = streak + "-day";
+  find("studyWeek").replaceChildren(...week.map(day=>{
+    const mark = document.createElement("span");
+    const activeDay = countOn(day)>0;
+    mark.textContent = dateText(day,{weekday:"short"});
+    mark.title = dateText(day) + (activeDay ? " · Studied" : " · No activity");
+    mark.classList.toggle("studied",activeDay);
+    mark.classList.toggle("today",day===today);
+    return mark;
+  }));
   find("weekNum").textContent = recent + (recent===1 ? " task" : " tasks");
   find("activeNum").textContent = active + " / 84";
   find("awardNum").textContent = unlocked.size + " / " + awards.length;
