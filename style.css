@@ -528,3 +528,13 @@ strong,#feedback,.searchbar,#search::placeholder {color:var(--ink)}
   #revisions strong {width:100%}
   .revise {font-size:16px;min-height:38px}
 }
+
+.quickPractice {display:flex;align-items:center;flex-wrap:wrap;gap:0 16px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:6px;font-size:15px}
+.quickPractice span {color:var(--muted);font-weight:600}
+.quickPractice a {display:inline-flex;align-items:center;min-height:40px;color:var(--accent);font-weight:600;text-decoration:none}
+.quickPractice a:hover,.quickPractice a:focus-visible {text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){
+  .quickPractice {order:-1;column-gap:12px;margin:6px 0 12px;padding:0;font-size:14px}
+  .quickPractice span {width:100%}
+  .quickPractice a {min-height:44px}
+}
