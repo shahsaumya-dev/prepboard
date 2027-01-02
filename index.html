@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepboard — Placement Preparation Planner</title>
-<link rel="stylesheet" href="style.css?v=board11">
-<script defer src="script.js?v=board10"></script>
+<link rel="stylesheet" href="style.css?v=board12">
+<script defer src="script.js?v=board12"></script>
 </head>
 <body>
 <header>
@@ -160,12 +160,31 @@
   </form>
 </dialog>
 </div>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <form method="dialog" class="choice">
+    <h2 id="guideTitle">How it works</h2>
+    <button autofocus>Close</button>
+  </form>
+  <dl>
+    <dt>1. Plan your week</dt>
+    <dd>Set a test date to see how many days you have left. On an empty board, try a sample plan or pick a practice set.</dd>
+    <dt>2. Add a task</dt>
+    <dd>Choose <strong>Add New Task</strong>, enter a topic like “Revise SQL joins”, then pick a category and duration. Add a due date or subtasks if needed.</dd>
+    <dt>3. Start a focus session</dt>
+    <dd>Select <strong>Focus now</strong> or the play button beside a task. Use <strong>Adjust timer</strong> to change the focus and break lengths.</dd>
+    <dt>4. Track your progress</dt>
+    <dd>Tick a task when you finish it. Select the streak below your study plan to see your weekly activity and achievements.</dd>
+    <dt>5. Sync across devices</dt>
+    <dd>Guest tasks stay in this browser. Sign in with the same Google account on both devices. To bring existing tasks along, choose <strong>Menu → Copy guest tasks to my account</strong>. Wait for <strong>Tasks synced</strong> before switching devices.</dd>
+  </dl>
+</dialog>
 <footer>
   <div class="footerIntro">
     <strong>Prepboard.</strong>
     <p>A placement preparation planner built for students.</p>
   </div>
   <div class="footerLinks">
+    <button id="openGuide" type="button" aria-haspopup="dialog" aria-controls="guide">How it works</button>
     <a href="https://github.com/shahsaumya-dev/prepboard/issues/new" target="_blank" rel="noopener noreferrer">Report a bug <span aria-hidden="true">↗</span></a>
     <a href="https://github.com/shahsaumya-dev/prepboard" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
   </div>

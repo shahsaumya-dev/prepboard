@@ -28,6 +28,11 @@ async function readPlan(client,id) {
   return data || {revision:0,plan:{tasks:[]}};
 }
 
+ui("openGuide").onclick = () => {
+  ui("guide").showModal();
+  ui("guide").scrollTop = 0;
+};
+
 async function boot() {
   let client, user, initial;
   ui("menuButton").onclick = ()=>ui("menu").showModal();

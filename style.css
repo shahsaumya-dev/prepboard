@@ -463,3 +463,11 @@ footer a:hover,footer a:focus-visible {text-decoration:underline;text-underline-
   footer {grid-template-columns:1fr;gap:8px;padding:20px 4px}
   .footerCredits {gap:8px 14px;line-height:1.6}
 }
+
+#openGuide {color:var(--accent);min-height:44px;padding:0;background:none}
+#openGuide:hover,#openGuide:focus-visible {text-decoration:underline;text-underline-offset:3px}
+#guide {width:min(530px,94%);max-height:85dvh;line-height:1.5}
+#guide form {position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding-bottom:8px}
+#guide h2,#guide dl {margin:0}
+#guide dt {font-weight:650;color:var(--accent);margin-top:16px}
+#guide dd {margin:4px 0 0;font-size:14px}
