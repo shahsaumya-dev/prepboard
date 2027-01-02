@@ -5,7 +5,11 @@ const ui = id => document.getElementById(id);
 const site = "https://shahsaumya-dev.github.io/prepboard/";
 const hosted = location.origin + location.pathname === site || location.origin + location.pathname === site+"index.html";
 const sessionKey = id => "prepboard-draft:"+id;
-const statusText = message => ui("syncState").textContent = message;
+const statusText = message => {
+  const state = ui("syncState");
+  state.textContent = message;
+  state.parentElement.classList.toggle("guestStatus", message === "Guest");
+};
 const account = ui("account");
 
 function loadLibrary() {
@@ -1137,7 +1141,7 @@ function updateDashboard(plan) {
   const term = find("search").value.trim().toLowerCase();
   const next = plan.filter(t => !t.done && (!quick || matchesQuick(t,quick)) && containsTerm(t, term)).sort((a,b) =>
     (a.due || "99999").localeCompare(b.due || "99999") || rank(a) - rank(b))[0];
-  find("heroTag").textContent = next ? "NEXT UP  /  " + next.category : plan.length ? "ALL DONE" : "PLACEMENT PREP";
+  find("heroTag").textContent = next ? "Next up  /  " + next.category : plan.length ? "ALL DONE" : "PLACEMENT PREP";
   find("nextTitle").textContent = next ? next.title : plan.length ? "Plan complete!" : "What are you studying today?";
   find("nextInfo").textContent = next ? next.minutes + " min planned" + (next.due ? "  ·  " + dueLabel(next.due) : "") :
     plan.length ? "Take five before your next challenge." : "Add a task or pick a set.";

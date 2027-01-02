@@ -476,13 +476,16 @@ footer a:hover,footer a:focus-visible {text-decoration:underline;text-underline-
 #moreSets:hover {text-decoration:underline}
 @media(max-width:760px){
   .accountLine {order:4;max-width:100%}
+  .accountLine.guestStatus {display:none}
   .exam {order:-1;margin:0 0 14px}
   #countdown {font-size:12px}
 }
 
 .hero small,.hero p,#guide dt,#countdown,li em {color:var(--ink)}
 #setList button span:first-child {background:var(--light);color:var(--muted)}
-.dot:before,.track:before,#ring:before {background:var(--muted)}
+.dot:before,#ring:before {background:var(--muted)}
+.track::before {background:#14594A}
+.dark .track::before {background:#90ddc0}
 :root {--due:#B45309}
 :root.dark {--due:#ffb476}
 #dueCount.due,li em.due {color:var(--due);background:transparent}
