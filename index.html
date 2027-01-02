@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepboard — Placement Preparation Planner</title>
-<link rel="stylesheet" href="style.css?v=board12">
-<script defer src="script.js?v=board12"></script>
+<link rel="stylesheet" href="style.css?v=board14">
+<script defer src="script.js?v=board14"></script>
 </head>
 <body>
 <header>
@@ -20,6 +20,8 @@
   <time id="date"></time>
   <button id="jumpTimer">Timer ↓</button>
 
+  <div class="accountLine"><span id="syncState" role="status">Opening planner…</span>
+<button id="reload" hidden>Retry</button><button id="resolve" hidden>Review changes</button></div>
   <button id="googleLogin" hidden>Sign in with Google</button>
   <button id="menuButton">Menu ▾</button>
 </header>
@@ -40,12 +42,7 @@
     <button id="backup">Save task backup (.json)</button>
   </div>
 </dialog>
-<div class="accountLine"><span id="syncState" role="status">Opening planner…</span>
-<button id="reload" hidden>Retry</button><button id="resolve" hidden>Review changes</button></div>
 <div id="workspace" inert>
-<div class="dailyLine">
-  <div class="exam"><label for="examDate">Test date</label><input type="date" id="examDate" max="9999-12-31"><strong id="countdown" role="status"></strong></div>
-</div>
 <dialog id="insights" aria-labelledby="insightTitle">
   <div class="choice"><h2 id="insightTitle">Your progress</h2><button id="closeInsights">Close</button></div>
   <p id="insightSummary"></p>
@@ -81,13 +78,14 @@
       <button id="nextAction"></button>
     </section>
     <div class="top" id="planTop"><h1 id="heading">Study plan</h1><button class="primary" id="newTask">＋ Add New Task</button></div>
+    <div class="exam"><label for="examDate">When is your test?</label><input aria-describedby="countdown" type="date" id="examDate" max="9999-12-31"><strong id="countdown" role="status"></strong></div>
 
     <div class="summary"><span id="headline"></span> · <span id="minutes"></span><strong id="percent"></strong></div>
     <div id="ring"></div>
     <button id="progressLine" aria-haspopup="dialog" title="View study progress">
       <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true">
-        <path fill="#ed7029" d="M11 1c2 7-4 8-3 14-2-1-3-3-3-5C-4 21 5 29 13 29s16-10 8-21c0 4-2 5-3 5C19 7 15 3 11 1Z"/>
-        <path fill="#ffce6a" d="M13 14c1 5-5 6-5 10a5 5 0 0 0 10 0c0-4-2-7-5-10Z"/>
+        <path fill="currentColor" d="M11 1c2 7-4 8-3 14-2-1-3-3-3-5C-4 21 5 29 13 29s16-10 8-21c0 4-2 5-3 5C19 7 15 3 11 1Z"/>
+        <path fill="var(--bg)" d="M13 14c1 5-5 6-5 10a5 5 0 0 0 10 0c0-4-2-7-5-10Z"/>
       </svg>
       <span class="streakText"><strong><span id="streakNum"></span> streak</strong><span id="dueCount"></span></span>
       <span id="studyWeek" aria-hidden="true"></span>
@@ -103,6 +101,7 @@
     <section id="packs">
       <div class="packTitle"><h2>Practice sets</h2><button id="expandSets" aria-expanded="true">Hide sets</button></div>
       <div id="setList"></div>
+      <button id="moreSets" hidden aria-expanded="false" aria-controls="setList">Show more</button>
       <p id="setNote">Company sets are independent practice suggestions, not official tests.</p>
     </section>
     <div id="emptyBox"><h2 id="empty"></h2></div>
@@ -112,7 +111,7 @@
     <section class="timer" id="timer">
       <div class="modes"><button id="focusMode" aria-pressed="true">Focus</button><button id="breakMode" aria-pressed="false">Break</button></div>
       <div class="dial"><output id="clock" aria-live="off">25:00</output></div>
-      <div id="current">Open focus session</div>
+      <div id="current">No task selected</div>
       <button id="start">Start</button><button id="reset" aria-label="Reset timer" title="Reset timer">↺</button>
       <button id="setTime">Adjust timer</button>
       <div id="daily"></div>
@@ -171,7 +170,7 @@
     <dt>2. Add a task</dt>
     <dd>Choose <strong>Add New Task</strong>, enter a topic like “Revise SQL joins”, then pick a category and duration. Add a due date or subtasks if needed.</dd>
     <dt>3. Start a focus session</dt>
-    <dd>Select <strong>Focus now</strong> or the play button beside a task. Use <strong>Adjust timer</strong> to change the focus and break lengths.</dd>
+    <dd>Select <strong>Start timer</strong> or the play button beside a task. Use <strong>Adjust timer</strong> to change the focus and break lengths.</dd>
     <dt>4. Track your progress</dt>
     <dd>Tick a task when you finish it. Select the streak below your study plan to see your weekly activity and achievements.</dd>
     <dt>5. Sync across devices</dt>
@@ -181,7 +180,7 @@
 <footer>
   <div class="footerIntro">
     <strong>Prepboard.</strong>
-    <p>A placement preparation planner built for students.</p>
+    <p>Track your placement prep.</p>
   </div>
   <div class="footerLinks">
     <button id="openGuide" type="button" aria-haspopup="dialog" aria-controls="guide">How it works</button>

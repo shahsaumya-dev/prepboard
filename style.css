@@ -83,8 +83,6 @@ h1 {font-size:26px}
 li input {grid-area:1/1}
 li label {grid-area:1/2}
 li .play {grid-column:3}
-li button:nth-last-child(2) {grid-column:4}
-li button:last-child {grid-column:5}
 /* Planner controls and feedback */
 [hidden] {display:none!important}
 header {flex-wrap:wrap}
@@ -100,7 +98,6 @@ header {flex-wrap:wrap}
 li em {display:inline-block;padding:3px 8px;margin:3px 0 0 8px;background:var(--wash);color:var(--accent);font:600 12px "Segoe UI",sans-serif;border-radius:6px}
 .late {color:#952d24;background:#ffe7df}
 li:hover {background:color-mix(in srgb,var(--wash) 34%, transparent)}
-li button:last-child:hover {color:#b53028;background:#ffe7df}
 #ring,.track {background:var(--line);overflow:hidden}
 #ring::before,.track::before {content:"";display:block;height:100%;width:var(--progress,0%);background:var(--dot,#7568ef);border-radius:inherit}
 .timer {background:radial-gradient(ellipse at 50% 30%,#383365,#212138 78%);box-shadow:0 10px 28px #29245f18}
@@ -333,7 +330,6 @@ li details label:has(input:checked) {text-decoration:line-through}
 .schedule {grid-template-columns:1fr}
 }
 
-.dailyLine {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;width:min(1390px,94%);margin:10px auto 0;border-bottom:1px solid var(--line);padding-bottom:10px}
 
 header,nav,article,.breakdown,.pad,.timer,#setList button {box-shadow:none;border:none;border-radius:0}
 nav,article,.breakdown,#setList button,header {background:transparent}
@@ -349,10 +345,10 @@ article {padding:12px 0}
 .hero {border-radius:6px;margin:0 0 18px}
 @media(min-width:1151px){main {gap:32px}}
 
-:root[data-theme=light] {--page:#fbfbf6;--bg:#fff;--line:#d9e2db;--light:#eff3ef;--ink:#172f2b;--accent:#14604e;--wash:#ddf0e7;--muted:#556763;--hot:#125c4b;--timerB:#183b34;--start:#c8edb9}
+:root[data-theme=light] {--page:#FFFFFF;--bg:#FFFFFF;--line:#DEE1DF;--light:#F6F7F6;--ink:#1F2421;--accent:#14594A;--wash:#EFF1F0;--muted:#595F5C;--hot:#14594A;--timerB:var(--light);--start:var(--accent)}
 :root[data-theme=dark] {--page:#111d1b;--bg:#1b2a27;--ink:#eff7f4;--muted:#b4cdc5;--accent:#90ddc0;--wash:#253f39;--line:#39554e;--light:#243932;--hot:#19735a;--timerB:#183b34;--start:#c8edb9}
 h1,h2,header b {font-family:Georgia,serif;letter-spacing:-.5px}
-.hero {background:var(--wash);color:var(--ink);border-left:3px solid var(--accent);padding:16px 20px}
+.hero {background:none;color:var(--ink);border-left:3px solid var(--muted);border-radius:0;padding:16px 20px}
 .hero small,.hero p {color:var(--accent)}
 .hero h2,.hero p {max-width:100%}
 .hero button,.primary {background:var(--hot);color:white}
@@ -382,10 +378,9 @@ li input {accent-color:var(--accent)}
   main {display:flex;flex-direction:column;gap:10px}
   main>* {width:100%;min-width:0}
   article {order:-1;display:flex;flex-direction:column;padding-top:4px}
-  article .top {order:-1;margin-bottom:12px}
+  article .top {order:-2;margin-bottom:6px}
   .hero {padding:12px;margin-bottom:8px}
   .hero h2 {font-size:20px}
-  .dailyLine {gap:3px;margin-top:4px}
   #progressLine {font-size:14px}
   .exam {gap:6px;font-size:12px}
   #examDate {font-size:13px}
@@ -395,7 +390,7 @@ li input {accent-color:var(--accent)}
   #heading {font-size:22px}
 }
 
-.accountLine {width:min(1390px,94%);margin:8px auto 0;color:var(--muted);font-size:13px}
+.accountLine {display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;max-width:300px}
 #menuButton,#googleLogin,#resolve,#reload,#menu button {color:var(--accent);background:var(--wash);padding:9px 12px;font-weight:600}
 #menu {max-height:90dvh}
 #menu p {line-height:1.45;overflow-wrap:anywhere}
@@ -426,17 +421,17 @@ nav #padState {display:block;margin-top:8px}
 #progressLine {
   display:flex;align-items:center;gap:12px;width:100%;margin-top:16px;
   padding:12px 16px;border-radius:10px;text-align:left;
-  background:color-mix(in srgb,#f59e32 12%,var(--bg));color:var(--ink);
+  background:transparent;color:var(--ink);
 }
-#progressLine:hover {background:color-mix(in srgb,#f59e32 19%,var(--bg))}
+#progressLine:hover {background:var(--light)}
 .streakText {display:grid;gap:3px;margin-right:auto}
 .streakText strong {font-size:16px}
 #dueCount {font-size:12px;color:var(--muted);font-weight:500}
 #studyWeek {display:flex;gap:clamp(5px,1vw,14px)}
 #studyWeek span {display:grid;justify-items:center;gap:6px;font-size:11px;color:var(--muted)}
 #studyWeek span::after {content:"";width:12px;height:12px;border-radius:50%;background:color-mix(in srgb,var(--ink) 13%,transparent)}
-#studyWeek .studied::after {background:#df651e}
-#studyWeek .today::after {outline:1.5px solid #df651e;outline-offset:2px}
+#studyWeek .studied::after {background:var(--ink)}
+#studyWeek .today::after {outline:1.5px solid var(--ink);outline-offset:2px}
 #studyWeek .today {color:var(--ink);font-weight:700}
 .progressArrow {font-size:18px;color:var(--accent)}
 @media(max-width:1150px){nav #pad {height:74px}nav .pad {margin:8px 0}}
@@ -471,3 +466,48 @@ footer a:hover,footer a:focus-visible {text-decoration:underline;text-underline-
 #guide h2,#guide dl {margin:0}
 #guide dt {font-weight:650;color:var(--accent);margin-top:16px}
 #guide dd {margin:4px 0 0;font-size:14px}
+
+.exam {margin:8px 0 0}
+.exam label {font-weight:600}
+#examDate {border:1px solid var(--line);border-radius:5px}
+#countdown.hint {color:var(--muted)}
+#countdown {font-size:13px}
+#moreSets {display:block;margin:4px auto;padding:10px 16px;color:var(--accent);background:var(--wash)}
+#moreSets:hover {text-decoration:underline}
+@media(max-width:760px){
+  .accountLine {order:4;max-width:100%}
+  .exam {order:-1;margin:0 0 14px}
+  #countdown {font-size:12px}
+}
+
+.hero small,.hero p,#guide dt,#countdown,li em {color:var(--ink)}
+#setList button span:first-child {background:var(--light);color:var(--muted)}
+.dot:before,.track:before,#ring:before {background:var(--muted)}
+:root {--due:#B45309}
+:root.dark {--due:#ffb476}
+#dueCount.due,li em.due {color:var(--due);background:transparent}
+#todayOnly[aria-pressed=true],#lateOnly[aria-pressed=true] {background:var(--due);color:var(--bg)}
+[data-theme=light] :is(.timer,.timer button,#daily,#current,#goal,.goalLine) {color:var(--ink);border-color:var(--line)}
+[data-theme=light] .timer button:is(:hover,[aria-pressed=true]),[data-theme=light] #goalDots span {background:var(--line)}
+[data-theme=light] #goalDots .filled {background:var(--ink)}
+[data-theme=light] .dial:before {background:conic-gradient(var(--muted) var(--left,100%),var(--line) 0)}
+[data-theme=light] #start {background:var(--accent);color:white}
+[data-theme=light] #start:hover {filter:brightness(1.15)}
+#list>li {grid-template-columns:auto minmax(0,1fr) auto auto}
+li .rowActions {position:relative;grid-area:1/4/3;margin:0}
+.rowActions summary {list-style:none;display:grid;place-items:center;width:40px;height:40px;font-size:20px;color:var(--ink)}
+.rowActions summary::-webkit-details-marker {display:none}
+.rowActions summary:hover,.rowActions[open] summary,.rowActions button:hover {background:var(--light)}
+.rowActions div {position:absolute;z-index:5;right:0;top:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px}
+.rowActions button {display:block;width:100%;min-width:112px;text-align:left;padding:12px;color:var(--ink)}
+@media(max-width:760px){
+  li .rowActions {grid-row:1}
+  article nav {padding:12px 0 0}
+  #areas {width:100%}
+  .pad #pad {font-size:16px;color-scheme:inherit}
+  .pad #padState,.pad #pad::placeholder {color:var(--muted)}
+}
+strong,#feedback,.searchbar,#search::placeholder {color:var(--ink)}
+.searchbar:focus-within {box-shadow:0 0 0 3px var(--wash);border-color:var(--muted)}
+#bars,#heat,.legend,#badges {--accent:var(--muted)}
+#countdown.hint {font-weight:400}

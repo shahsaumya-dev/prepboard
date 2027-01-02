@@ -690,6 +690,7 @@ find("search").oninput = () => {
 find("sort").onchange = render;
 function render() {
   const dueToday = tasks.filter(t=>!t.done && t.due === today).length;
+  find("dueCount").classList.toggle("due", dueToday > 0);
   find("dueCount").textContent = dueToday + (dueToday===1 ? " task" : " tasks") + " due today";
   find("heading").textContent = area;
   find("areas").replaceChildren();
@@ -712,7 +713,7 @@ function render() {
     selected = null;
     resetTimer();
   }
-  find("current").textContent = !focusing ? "Take a breather" : selected ? selected.title : "Open focus session";
+  find("current").textContent = !focusing ? "Take a breather" : selected ? selected.title : "No task selected";
   // Status filters hide rows without changing the selected area totals.
   const done = plan.filter(task => task.done).length;
   const percent = plan.length ? Math.round(done / plan.length * 100) : 0;
@@ -771,10 +772,17 @@ function render() {
     details.className = "dot";
     details.style.setProperty("--dot", colorFor(task.category));
     if (task.priority || (task.due && !task.done)) {
-      const badge = document.createElement("em");
-      badge.textContent = [task.priority && "★ " + task.priority, !task.done && task.due && dueLabel(task.due)].filter(Boolean).join(" · ");
-      if (!task.done && task.due && task.due < today) badge.className = "late";
-      details.append(badge);
+      if (task.priority) {
+        const priority = document.createElement("em");
+        priority.textContent = "★ " + task.priority;
+        details.append(priority);
+      }
+      if (!task.done && task.due) {
+        const date = document.createElement("em");
+        date.textContent = dueLabel(task.due);
+        if (task.due <= today) date.className = "due";
+        details.append(date);
+      }
     }
     if (task.note) {
       const note = document.createElement("div");
@@ -818,7 +826,15 @@ function render() {
       feedback("Task removed", {task, index});
       saveAndShow();
     };
-    row.append(check, title, details, play, edit, remove);
+    const actions = document.createElement("details");
+    actions.className = "rowActions";
+    const trigger = document.createElement("summary");
+    trigger.textContent = "⋯";
+    trigger.setAttribute("aria-label", "Actions for " + task.title);
+    const options = document.createElement("div");
+    options.append(edit, remove);
+    actions.append(trigger, options);
+    row.append(check, title, details, play, actions);
     list.append(row);
   });
   find("empty").textContent = list.children.length ? "" : tasks.length ? "No tasks match this filter." : "What will you practise first?";
@@ -857,7 +873,7 @@ function loadSample() {
   quick = "";
   find("search").value = "";
   tasks = [
-    {title:"Solve two array problems", category:templateCategory("DSA"), minutes:30, done:true},
+    {title:"Solve two array problems", category:templateCategory("DSA"), minutes:30, done:false},
     {title:"Test my planner on mobile", category:templateCategory("Projects"), minutes:20, done:false},
     {title:"Revise SQL joins", category:templateCategory("Core CS"), minutes:25, done:false, priority:priorities[0] || "", due:dayKey()}
   ];
@@ -1021,7 +1037,7 @@ function switchMode(focus) {
   if (focus === focusing) return;
   focusing = focus;
   sessionLength = length;
-  find("current").textContent = focus ? selected?.title || "Open focus session" : "Take a breather";
+  find("current").textContent = focus ? selected?.title || "No task selected" : "Take a breather";
   find("focusMode").setAttribute("aria-pressed", String(focus));
   find("breakMode").setAttribute("aria-pressed", String(!focus));
   resetTimer();
@@ -1108,17 +1124,25 @@ function updateDashboard(plan) {
   find("expandSets").textContent = open ? "Hide sets" : "Show sets";
   find("expandSets").setAttribute("aria-expanded", String(open));
   find("setList").hidden = !open;
-  find("setNote").hidden = !open;
+  const more = find("moreSets");
+  const buttons = find("setList").children;
+  const expanded = open && more.getAttribute("aria-expanded") === "true";
+  const limit = 4;
+  more.hidden = !open || buttons.length <= limit;
+  more.setAttribute("aria-expanded",String(expanded));
+  more.textContent = expanded ? "Show less" : "Show more (" + (buttons.length-limit) + ")";
+  Array.from(buttons).forEach((button,i)=>{ button.hidden = !expanded && i>=limit; });
+  find("setNote").hidden = !expanded;
   // Suggest the nearest deadline, breaking ties with priority. Never change stored order.
   const term = find("search").value.trim().toLowerCase();
   const next = plan.filter(t => !t.done && (!quick || matchesQuick(t,quick)) && containsTerm(t, term)).sort((a,b) =>
     (a.due || "99999").localeCompare(b.due || "99999") || rank(a) - rank(b))[0];
   find("heroTag").textContent = next ? "NEXT UP  /  " + next.category : plan.length ? "ALL DONE" : "PLACEMENT PREP";
-  find("nextTitle").textContent = next ? next.title : plan.length ? "Plan complete!" : "Ready for a study sprint?";
+  find("nextTitle").textContent = next ? next.title : plan.length ? "Plan complete!" : "What are you studying today?";
   find("nextInfo").textContent = next ? next.minutes + " min planned" + (next.due ? "  ·  " + dueLabel(next.due) : "") :
-    plan.length ? "Take five before your next challenge." : "Build your own plan or try a ready-made set.";
+    plan.length ? "Take five before your next challenge." : "Add a task or pick a set.";
   const action = find("nextAction");
-  action.textContent = next ? "▷  Focus now" : plan.length ? "Start a break" : "Try a sample plan →";
+  action.textContent = next ? "Start timer" : plan.length ? "Start a break" : "Try a sample plan →";
   action.onclick = () => {
     if (next) startTask(next);
     else if (plan.length) {
@@ -1152,7 +1176,8 @@ function showGoal() {
 function updateCountdown() {
   const date = find("examDate").value;
   const delta = (Date.parse(date) - Date.parse(today))/86400000;
-  find("countdown").textContent = !date ? "" : delta < 0 ? "Date passed" :
+  find("countdown").classList.toggle("hint",!date);
+  find("countdown").textContent = !date ? "Pick a date to see how many days are left." : delta < 0 ? "Date passed" :
     delta === 0 ? "Test today" : delta === 1 ? "Tomorrow" : delta + " days left";
 }
 
@@ -1171,8 +1196,8 @@ function setupDashboard() {
     ["Mock interview","Interview",["Practise your introduction","Explain a project decision","Rehearse a STAR answer"]],
     ["SQL revision","Core CS",["Compare INNER and LEFT JOIN","Write a GROUP BY query","Find duplicate rows"]],
     ["Aptitude drill","Aptitude",["Solve three ratio questions","Practise percentages","Review mistakes"]],
-    ["Speak clearly","Comm skills",["Record a short introduction","Summarise a technical article","Review filler words"]],
-    ["Project polish","Projects",["Test the mobile layout","Check an empty state","Update the README"]],
+    ["HR answer practice","Comm skills",["Record a short introduction","Summarise a technical article","Review filler words"]],
+    ["Project revision","Projects",["Test the mobile layout","Check an empty state","Update the README"]],
     ["TCS · Aptitude","Aptitude",["TCS practice: solve five ratio questions","TCS practice: solve a time and work set","TCS practice: redo two missed questions"]],
     ["Infosys · Reasoning","Aptitude",["Infosys practice: trace two pseudocode loops","Infosys practice: solve a seating puzzle","Infosys practice: explain the reasoning aloud"]],
     ["Amazon · Coding","DSA",["Amazon practice: list Two Sum edge cases","Amazon practice: implement a hash map solution","Amazon practice: explain time and space complexity"]]
@@ -1200,6 +1225,14 @@ function setupDashboard() {
     };
     find("setList").append(button);
   });
+  find("moreSets").onclick = event => {
+    const button = event.currentTarget;
+    const opening = button.getAttribute("aria-expanded") !== "true";
+    button.setAttribute("aria-expanded",String(opening));
+    render();
+    if (opening) find("setList").children[4]?.focus();
+    else button.scrollIntoView({block:"nearest"});
+  };
   find("expandSets").onclick = () => {
     find("expandSets").dataset.open = find("setList").hidden ? "yes" : "no";
     render();
@@ -1241,10 +1274,42 @@ function setupDashboard() {
 }
 
 find("jumpTimer").onclick = ()=>find("timer").scrollIntoView({block:"center"});
+document.addEventListener("click", event => {
+  for (const menu of document.querySelectorAll(".rowActions[open]")) {
+    if (!menu.querySelector("summary").contains(event.target)) {
+      menu.open = false;
+      if (menu.contains(event.target)) menu.querySelector("summary").focus();
+    }
+  }
+}, true);
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  const menu = document.querySelector(".rowActions[open]");
+  if (menu) {
+    menu.open = false;
+    menu.querySelector("summary").focus();
+  }
+});
+
+const phoneLayout = matchMedia("(max-width:760px)");
+const subjects = document.querySelector("main nav");
+const notesPanel = subjects.querySelector(".pad");
+function placeSubjects() {
+  if (phoneLayout.matches) {
+    document.querySelector("article .controls").before(subjects);
+    document.querySelector("article").after(notesPanel);
+  } else {
+    document.querySelector("main").prepend(subjects);
+    subjects.append(notesPanel);
+  }
+}
+phoneLayout.addEventListener("change", placeSubjects);
+placeSubjects();
+
 find("jumpPlan").onclick = ()=>window.scrollTo(0,0);
 
 connectPlan();
-if (!user && ui("syncState").textContent==="Opening planner…") statusText("Guest · Tasks saved in this browser");
+if (!user && ui("syncState").textContent==="Opening planner…") statusText("Guest");
 }
 boot().catch(()=>{
   statusText("Planner could not open. Retry to protect your saved tasks.");

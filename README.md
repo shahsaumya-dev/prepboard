@@ -8,7 +8,7 @@ Prepboard helps students plan placement prep around classes, tests and interview
 
 1. Choose **Add New Task**, **Try a sample plan** or a 45-minute practice set. The TCS, Infosys and Amazon sets are independent exercises, not official assessments.
 2. Set your **Test date** to see the countdown. Press **/** to search, or filter by **Due today**, **Overdue** or **Priority**.
-3. Select **Focus now** or the play button beside a task. On mobile, **Timer ↓** takes you straight to the timer. The countdown survives a refresh in the same tab.
+3. Select **Start timer** or the play button beside a task. On mobile, **Timer ↓** takes you straight to the timer. The countdown survives a refresh in the same tab.
 4. Check off finished tasks. Select the **streak** below the study plan progress bar to explore your weekly activity, 12-week activity map and achievements.
 
 ## Find your tools
