@@ -1,30 +1,22 @@
 # Prepboard
 
-[Open Prepboard](https://shahsaumya-dev.github.io/prepboard/)
+**[Open Prepboard and try a study plan →](https://shahsaumya-dev.github.io/prepboard/)**
 
-Prepboard is a placement study planner for students balancing coding practice, interview preparation and project work. Choose a task, start a focus session and see how much study time remains. No account is required.
+Prepboard helps students plan placement prep around classes, tests and interviews. Try it as a guest or sign in with Google to use the same task list on your laptop and phone.
 
-![Prepboard dashboard with a sample study plan, priority filters and focus timer](preview.png)
+## Start studying
 
-Click the **Prepboard** logo to toggle dark mode. Click again to return to your last light theme. Choose a theme at the top of **Menu**.
+1. Choose **Add New Task**, **Try a sample plan** or a 45-minute practice set. The TCS, Infosys and Amazon sets are independent exercises, not official assessments.
+2. Set your **Test date** to see the countdown. Press **/** to search, or filter by **Due today**, **Overdue** or **Priority**.
+3. Select **Focus now** or the play button beside a task. On mobile, **Timer ↓** takes you straight to the timer. The countdown survives a refresh in the same tab.
+4. Check off finished tasks. Select the **streak** below the study plan progress bar to explore your weekly activity, 12-week activity map and achievements.
 
-## Try a study session
+## Find your tools
 
-1. On an empty board, choose **Try a sample plan** or pick a 45-minute practice set.
-2. Press **/** to search for a topic. Use **Due today**, **Overdue** or **Priority** to narrow the list.
-3. Select **Focus now** to start the suggested task, or use the play button next to another task. **Adjust timer** changes the default 25-minute focus and 5-minute break.
-4. Check off the task when you finish. Select the streak and due-today summary to see your weekly activity and study streak.
-
-Choose a test date to see the number of days left. The timer keeps counting down across reloads in the same tab. On a phone, use **Timer ↓** to jump to the timer.
-
-## Features
-
-- **Company practice** — Try independent 45-minute sets for TCS, Infosys and Amazon. These are original exercises, not official assessments.
-
-- **Personal planning** — Create categories, rank priorities, add notes and break tasks into subtasks.
-- **Recurring practice** — Schedule daily, weekly or monthly tasks. Completing a recurring task creates its next occurrence.
-- **Progress tracking** — Review subject totals, focus sessions, a 12-week activity map and achievements.
-- **Workspace** — Choose from four themes, keep quick notes and download your full plan as a text file.
+- **Workspace** lists your subjects. Write formulas or questions in **Quick notes** just below the list.
+- **Task details** let you add notes, subtasks, priorities and deadlines. Daily, weekly and monthly repeats create the next task when you finish the current one.
+- **Prepboard logo** switches between dark mode and your last light theme.
+- **Menu** lets you choose a theme, manage categories and priorities, download your plan or save a backup.
 
 ## Storage and privacy
 
