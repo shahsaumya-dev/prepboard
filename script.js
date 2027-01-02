@@ -892,19 +892,34 @@ function showCategories() {
   }
 }
 
+const themeToggle = find("themeToggle");
+let daytimeTheme = "light";
+try {
+  const saved = device.getItem("prepboard-day-theme");
+  if (["light","forest","ocean"].includes(saved)) daytimeTheme = saved;
+} catch { /* Use Evergreen when storage is blocked. */ }
+
 function applyTheme(name) {
   if (!["light","dark","forest","ocean"].includes(name)) name="light";
   document.documentElement.classList.toggle("dark", name==="dark");
   document.documentElement.dataset.theme=name;
   find("theme").value=name;
+  if (name !== "dark") daytimeTheme = name;
+  themeToggle.setAttribute("aria-pressed",String(name === "dark"));
+  themeToggle.title = name === "dark" ? "Switch to light mode" : "Switch to dark mode";
 }
 try { applyTheme(device.getItem("prepboard-theme")); }
 catch { applyTheme("light"); }
-find("theme").onchange = () => {
-  applyTheme(find("theme").value);
-  try { device.setItem("prepboard-theme",find("theme").value); }
-  catch { find("status").textContent = "Theme applies to this visit only."; }
-};
+function chooseTheme(name) {
+  applyTheme(name);
+  try {
+    device.setItem("prepboard-theme",name);
+    device.setItem("prepboard-day-theme",daytimeTheme);
+  } catch { find("status").textContent = "Theme applies to this visit only."; }
+}
+find("theme").onchange = event => chooseTheme(event.target.value);
+themeToggle.onclick = () => chooseTheme(find("theme").value === "dark" ? daytimeTheme : "dark");
+themeToggle.disabled = false;
 
 // Use a finish time so slow background tabs do not stretch the session.
 let lengths = readSetting("prepboard-lengths",{focus:25,rest:5});

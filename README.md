@@ -6,6 +6,8 @@ Prepboard is a placement study planner for students balancing coding practice, i
 
 ![Prepboard dashboard with a sample study plan, priority filters and focus timer](preview.png)
 
+Click the **Prepboard** logo to toggle dark mode. Click again to return to your last light theme. Choose a theme at the top of **Menu**.
+
 ## Try a study session
 
 1. On an empty board, choose **Try a sample plan** or pick a 45-minute practice set.

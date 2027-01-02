@@ -413,3 +413,15 @@ li input {accent-color:var(--accent)}
 #menu a {color:var(--accent)}
 #menu [hidden],header [hidden]{display:none}
 @media(max-width:760px){#googleLogin {order:4;font-size:13px} #menuButton {font-size:13px} .searchbar {order:6}}
+
+#themeToggle {display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;color:var(--ink)}
+#themeToggle:hover {background:transparent;color:var(--accent)}
+#themeToggle:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.modeIcon {color:var(--accent)}
+.sun,.dark .moon {display:none}
+.dark .sun {display:inline}
+@media(max-width:370px){
+  #themeToggle {gap:4px}
+  #themeToggle b {font-size:18px}
+  #menuButton,#jumpTimer {padding-inline:6px}
+}

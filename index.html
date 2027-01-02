@@ -4,12 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prepboard — Placement Preparation Planner</title>
-<link rel="stylesheet" href="style.css?v=board8">
-<script defer src="script.js?v=board8"></script>
+<link rel="stylesheet" href="style.css?v=board9">
+<script defer src="script.js?v=board9"></script>
 </head>
 <body>
 <header>
-  <b><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="var(--accent)" d="M0 27 8 3h6L6 27zm9 0 8-24h6l-8 24zm9 0 5-15h6l-5 15z"/></svg>Prepboard</b>
+  <button type="button" id="themeToggle" disabled aria-label="Prepboard dark mode" aria-pressed="false">
+    <b><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="var(--accent)" d="M0 27 8 3h6L6 27zm9 0 8-24h6l-8 24zm9 0 5-15h6l-5 15z"/></svg>Prepboard</b>
+    <svg class="modeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <path class="moon" d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>
+      <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+    </svg>
+  </button>
   <label class="searchbar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" type="search" aria-label="Search tasks, subjects and notes" placeholder="Search tasks, subjects or notes…" autocomplete="off"><kbd>/</kbd></label>
   <time id="date"></time>
   <button id="jumpTimer">Timer ↓</button>
@@ -19,6 +25,7 @@
 </header>
 <dialog id="menu" aria-labelledby="menuTitle">
   <div class="choice"><h2 id="menuTitle">My planner</h2><button id="closeMenu">Close</button></div>
+    <label>Theme <select id="theme" aria-label="Colour theme"><option value="light">Evergreen</option><option value="dark">Midnight</option><option value="ocean">Ocean</option><option value="forest">Forest</option></select></label>
   <p id="account">Guest</p>
   <a id="liveSite" hidden href="https://shahsaumya-dev.github.io/prepboard/">Open live site</a>
   <button id="logout" hidden>Sign out</button>
@@ -31,7 +38,6 @@
     <button id="manageLists">Manage categories &amp; priorities</button>
     <button id="exportPlan">Download plan</button>
     <button id="backup">Save task backup (.json)</button>
-    <label>Theme <select id="theme" aria-label="Colour theme"><option value="light">Evergreen</option><option value="dark">Midnight</option><option value="ocean">Ocean</option><option value="forest">Forest</option></select></label>
     <section class="pad"><h2>Quick notes</h2><textarea id="pad" rows="6" maxlength="2000" placeholder="Jot down a formula, link or question…" aria-label="Quick notes"></textarea><div id="padState" role="status">Saved on this device</div></section>
   </div>
 </dialog>
